@@ -14,6 +14,91 @@ from draw import drawPointCloudClusters
 from utils import prepare_casing_normals, add_gaussian_noise
 
 
+def drawCasingGraph(
+    points,
+    edges,
+    labels,
+    n_components,
+    window_name="CASING Graph"
+):
+    """
+    Visualiza a nuvem de pontos junto com as arestas
+    mantidas pelo grafo CASING.
+
+    As cores dos pontos representam as componentes conexas.
+    As arestas representam as conexões mantidas pelo CASING.
+    """
+
+    graph = o3d.geometry.LineSet()
+
+    graph.points = o3d.utility.Vector3dVector(
+        points
+    )
+
+    graph.lines = o3d.utility.Vector2iVector(
+        np.asarray(edges)
+    )
+
+    # Cores das componentes
+    component_colors = np.array([
+        [0.90, 0.20, 0.20],
+        [0.20, 0.45, 0.90],
+        [0.20, 0.70, 0.30],
+        [0.90, 0.60, 0.10],
+        [0.65, 0.30, 0.80],
+        [0.10, 0.70, 0.70],
+        [0.80, 0.40, 0.20],
+        [0.50, 0.50, 0.50]
+    ])
+
+    point_colors = np.zeros(
+        (len(points), 3)
+    )
+
+    for component in range(n_components):
+        mask = labels == component
+
+        point_colors[mask] = component_colors[
+            component % len(component_colors)
+        ]
+
+    # Cada aresta recebe a cor da componente
+    # à qual pertence seu primeiro ponto.
+    edge_colors = np.zeros(
+        (len(edges), 3)
+    )
+
+    for i, edge in enumerate(edges):
+        component = labels[edge[0]]
+
+        edge_colors[i] = component_colors[
+            component % len(component_colors)
+        ]
+
+    graph.colors = o3d.utility.Vector3dVector(
+        edge_colors
+    )
+
+    # Cria uma nuvem de pontos separada
+    # para a visualização do grafo.
+    point_cloud = o3d.geometry.PointCloud()
+
+    point_cloud.points = o3d.utility.Vector3dVector(
+        points
+    )
+
+    point_cloud.colors = o3d.utility.Vector3dVector(
+        point_colors
+    )
+
+    # Visualização do grafo CASING
+    o3d.visualization.draw_geometries(
+        [point_cloud, graph],
+        window_name=window_name,
+        point_show_normal=False
+    )
+
+
 def processPointCloud(points: np.ndarray, normals: np.ndarray, pcd: o3d.geometry.PointCloud,
                       epsilon: float = 1.8, density: float = 0.0,
                       threshold: float = 0.85, penalty: float = 10.0,
@@ -49,7 +134,17 @@ def processPointCloud(points: np.ndarray, normals: np.ndarray, pcd: o3d.geometry
     diag = compute_persistence_diagram(dist_mat)
     print(f"-> Homologia persistente calculada ({len(diag)} feições).")
 
-    # 5. Visualização 3D
+    # 5. Visualização do grafo CASING
+    if shouldDraw:
+        drawCasingGraph(
+            points,
+            edges,
+            labels,
+            n_components,
+            window_name=f"CASING Graph - {n_components} componentes"
+        )
+
+    # 6. Visualização 3D original dos clusters
     if shouldDraw:
         drawPointCloudClusters(
             pcd, n_components, labels,
@@ -66,12 +161,12 @@ def main():
     parser.add_argument("--model", type=str, default="cube", choices=["cube", "custom"], help="Tipo de modelo: 'cube' sintético ou 'custom' via arquivo")
     parser.add_argument("--pointsPerFace", type=int, default=150, help="Número de pontos por face para o modelo do cubo (padrão: 150 = 900 pontos)")
     parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)")
-    parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 1.8)")
+    parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 2.1)")
     parser.add_argument("--density", type=float, default=0.0, help="Expoente de densidade herdado do SING (padrão: 0.0)")
     parser.add_argument("--threshold", type=float, default=0.85, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
     parser.add_argument("--penalty", type=float, default=10.0, help="Fator de penalidade para quinas/arestas vivas (padrão: 10.0)")
     parser.add_argument("--showNormals", action="store_true", help="Exibe os vetores normais na janela 3D do Open3D")
-    parser.add_argument("--noDraw", action="store_true", help="Desativa a janela gráfica 3D")
+    parser.add_argument("--noDraw", action="store_true", help="Desativa a janela gráfica 3D do Open3D")
 
     args = parser.parse_args()
     random.seed(1335)
