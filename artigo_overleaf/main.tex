@@ -1,19 +1,8 @@
 % =============================================================================
-% TEMPLATE DE ARTIGO - PROJETO DE PESQUISA EM COMPUTAÇÃO GRÁFICA
+% ARTIGO - PROJETO DE PESQUISA EM COMPUTAÇÃO GRÁFICA
 % Bacharelado em Ciência da Computação - IFNMG - Campus Montes Claros
 % Disciplina: Computação Gráfica - 2026/2
 % Professor: Wagner Ferreira de Barros
-%
-% Formato didático inspirado em características recorrentes de conferências de
-% Computação Gráfica (p.ex., ACM SIGGRAPH/SIGGRAPH Asia e Eurographics):
-% texto compacto, duas colunas, corpo em 9 pt, pequeno espaçamento vertical e
-% figuras/tabelas integradas ao fluxo.
-%
-% IMPORTANTE: este é o modelo oficial DA DISCIPLINA, não o template oficial de
-% um evento específico. Para futura submissão, migre o conteúdo para o template
-% oficial do evento escolhido e siga integralmente as regras daquela chamada.
-%
-% Extensão exigida na disciplina: 8 a 12 páginas, incluindo referências.
 % =============================================================================
 
 \documentclass[9pt,a4paper,twocolumn]{extarticle}
@@ -24,13 +13,11 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[brazil]{babel}
-\usepackage{csquotes}
 \usepackage{newtxtext,newtxmath}
 \usepackage{microtype}
 
 % -----------------------------------------------------------------------------
 % Página e colunas
-% Área útil próxima aos padrões compactos usados em publicações de CG.
 % -----------------------------------------------------------------------------
 \usepackage[a4paper,textwidth=177mm,textheight=245mm,centering]{geometry}
 \setlength{\columnsep}{8mm}
@@ -45,11 +32,11 @@
 % -----------------------------------------------------------------------------
 \usepackage{titlesec}
 \titleformat{\section}
-  {\normalfont\bfseries\fontsize{10.5}{11.5}\selectfont}
-  {\thesection}{0.5em}{}
+{\normalfont\bfseries\fontsize{10.5}{11.5}\selectfont}
+{\thesection}{0.5em}{}
 \titleformat{\subsection}
-  {\normalfont\bfseries\fontsize{9.5}{10.5}\selectfont}
-  {\thesubsection}{0.45em}{}
+{\normalfont\bfseries\fontsize{9.5}{10.5}\selectfont}
+{\thesubsection}{0.45em}{}
 \titlespacing*{\section}{0pt}{7pt plus 2pt minus 1pt}{3pt}
 \titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt}
 
@@ -65,8 +52,20 @@
 \usepackage{subcaption}
 \usepackage{balance}
 \usepackage{enumitem}
-\setlist[itemize]{leftmargin=1.25em,itemsep=0pt,topsep=2pt,parsep=0pt}
-\setlist[enumerate]{leftmargin=1.5em,itemsep=0pt,topsep=2pt,parsep=0pt}
+
+\setlist[itemize]{
+    leftmargin=1.25em,
+    itemsep=0pt,
+    topsep=2pt,
+    parsep=0pt
+}
+
+\setlist[enumerate]{
+    leftmargin=1.5em,
+    itemsep=0pt,
+    topsep=2pt,
+    parsep=0pt
+}
 
 % -----------------------------------------------------------------------------
 % Legendas compactas
@@ -80,8 +79,15 @@
 % -----------------------------------------------------------------------------
 % Referências e links
 % -----------------------------------------------------------------------------
-\usepackage[backend=biber,style=authoryear,maxcitenames=2,maxbibnames=20]{biblatex}
+\usepackage[
+    backend=biber,
+    style=authoryear,
+    maxcitenames=2,
+    maxbibnames=20
+]{biblatex}
+
 \addbibresource{referencias.bib}
+
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 
@@ -90,39 +96,24 @@
 % -----------------------------------------------------------------------------
 \usepackage{xcolor}
 \usepackage{listings}
+
 \definecolor{codegray}{gray}{0.45}
 \definecolor{codegreen}{rgb}{0.0,0.40,0.0}
 \definecolor{codeblue}{rgb}{0.10,0.20,0.65}
+
 \lstset{
-  basicstyle=\ttfamily\scriptsize,
-  keywordstyle=\color{codeblue}\bfseries,
-  commentstyle=\color{codegreen},
-  numberstyle=\tiny\color{codegray},
-  numbers=left,
-  numbersep=4pt,
-  frame=single,
-  aboveskip=4pt,
-  belowskip=4pt,
-  breaklines=true,
-  showstringspaces=false,
-  columns=fullflexible
-}
-
-% -----------------------------------------------------------------------------
-% Orientações didáticas
-% Troque para \mostrarorientacoesfalse antes da entrega final.
-% -----------------------------------------------------------------------------
-\newif\ifmostrarorientacoes
-\mostrarorientacoestrue
-
-\newcommand{\orientacao}[1]{%
-  \ifmostrarorientacoes
-    \par\smallskip
-    \noindent\fcolorbox{black!35}{black!4}{%
-      \parbox{0.94\columnwidth}{\fontsize{7.4}{8.2}\selectfont\textbf{Orientação aos autores:} #1}%
-    }%
-    \par\smallskip
-  \fi
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen},
+    numberstyle=\tiny\color{codegray},
+    numbers=left,
+    numbersep=4pt,
+    frame=single,
+    aboveskip=4pt,
+    belowskip=4pt,
+    breaklines=true,
+    showstringspaces=false,
+    columns=fullflexible
 }
 
 % =============================================================================
@@ -130,829 +121,944 @@
 % =============================================================================
 \begin{document}
 
-% Título e resumo em largura total, seguido do corpo em duas colunas.
-\twocolumn[
-\begin{center}
-  {\sffamily\bfseries\fontsize{14}{16}\selectfont
-   CASING: Curvature-Aware Stability-Incorporated Neighborhood Graph\par}
+    \twocolumn[
+        \begin{center}
+            {\sffamily\bfseries\fontsize{14}{16}\selectfont
+            CASING: Curvature-Aware Stability-Incorporated Neighborhood Graph\par}
+
   \vspace{5pt}
+
   {\fontsize{9.5}{11}\selectfont
-   Iago Rocha Oliveira \quad Ana Luiza Nobre Cordeiro \quad Pablo Daniel Silva Santos
-   \par}
+  Iago Rocha Oliveira \quad
+  Ana Luiza Nobre Cordeiro \quad
+  Pablo Daniel Silva Santos\par}
+
   \vspace{2pt}
+
   {\fontsize{8.5}{10}\selectfont
-   Instituto Federal do Norte de Minas Gerais -- IFNMG, Campus Montes Claros\par
-   \texttt{iro@aluno.ifnmg.edu.br, alnc2@aluno.ifnmg.edu.br, pdss8@aluno.ifnmg.edu.br}\par}
-\end{center}
-\vspace{3pt}
+  Instituto Federal do Norte de Minas Gerais -- IFNMG, Campus Montes Claros\par
+  \texttt{
+      iro@aluno.ifnmg.edu.br,
+      alnc2@aluno.ifnmg.edu.br,
+      pdss8@aluno.ifnmg.edu.br
+  }\par}
+        \end{center}
 
-\begin{minipage}{1.0\textwidth}
-\fontsize{8.5}{9.5}\selectfont
-\noindent\textbf{Resumo.}
-A segmentação de nuvens de pontos tridimensionais apresenta desafios em regiões com mudanças acentuadas de geometria, nas quais métodos baseados apenas na distância euclidiana podem conectar indevidamente superfícies distintas. Este trabalho propõe o CASING (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), uma extensão do método SING que incorpora informações sobre a orientação das normais das superfícies ao cálculo das distâncias entre pontos, buscando melhorar a separação de regiões geometricamente distintas. A metodologia consiste na implementação de uma métrica com penalização baseada na diferença de orientação entre as normais, seguida da construção de um grafo de vizinhança e da análise de componentes conexas. Também são utilizados recursos de homologia persistente para analisar a estrutura dos dados. Os testes iniciais com modelos tridimensionais sintéticos indicam o potencial da abordagem para reduzir conexões indevidas entre faces distintas, embora sua eficácia ainda dependa de avaliações experimentais mais abrangentes.
+        \vspace{3pt}
 
-\vspace{3pt}
-\noindent\textbf{Palavras-chave:} Computação Gráfica; Nuvens de Pontos 3D; Segmentação Geométrica; Grafos de Vizinhança.
+        \begin{minipage}{1.0\textwidth}
+            \fontsize{8.5}{9.5}\selectfont
 
-\vspace{5pt}
-\noindent\textbf{Abstract.}
-The segmentation of three-dimensional point clouds remains challenging in regions with sharp geometric changes, where methods based solely on Euclidean distance may incorrectly connect distinct surfaces. This work proposes CASING (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), an extension of the SING method that incorporates surface normal orientation into the distance calculation between points. The approach applies a penalty based on differences in normal directions, constructs a neighborhood graph, and identifies connected components. Persistent homology is also used to analyze the data structure. Initial tests with synthetic three-dimensional models indicate that the method has potential to reduce incorrect connections between distinct surfaces. However, further experiments are required to evaluate its effectiveness under different conditions.
+            \noindent\textbf{Resumo.}
+            A segmentação de nuvens de pontos tridimensionais é uma tarefa relevante em
+            Computação Gráfica, mas apresenta dificuldades em regiões nas quais superfícies
+            distintas estão espacialmente próximas ou possuem mudanças acentuadas de
+            orientação. Este trabalho apresenta o CASING
+            (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), uma
+            extensão do SING que incorpora informações de orientação das normais ao
+            critério de distância utilizado na construção do grafo de vizinhança. A
+            implementação utiliza a distância euclidiana, informações de densidade local
+            e uma penalização baseada no produto escalar entre normais. A avaliação foi
+            conduzida inicialmente sobre um cubo sintético com 900 pontos, distribuídos em
+            seis faces, permitindo analisar conectividade, fragmentação e separação entre
+            superfícies. Os experimentos mostraram que a configuração com $\epsilon=2.1$
+            produz seis componentes correspondentes às seis faces, mantendo as conexões
+            restritas às respectivas superfícies, inclusive sob ruído gaussiano de desvio
+            padrão $0.01$. Também foram investigadas alternativas experimentais baseadas
+            em penalização sigmoide e em medidas locais derivadas de PCA, incluindo
+            anisotropia, Surface Variation, $\lambda_3$ e orientação do autovetor
+            principal. Essas alternativas não apresentaram, no cubo avaliado, melhoria
+            suficiente em relação ao CASING original para justificar sua incorporação à
+            implementação principal. Os resultados atuais sustentam a viabilidade da
+            abordagem no modelo sintético analisado, mas indicam a necessidade de
+            avaliações adicionais com outras geometrias, níveis de ruído e nuvens de
+            pontos mais complexas.
 
-\vspace{3pt}
-\noindent\textbf{Keywords:} Computer Graphics; 3D Point Clouds; Geometric Segmentation; Neighborhood Graphs.
+            \vspace{3pt}
 
-\end{minipage}
-\vspace{8pt}
-]
+            \noindent\textbf{Palavras-chave:}
+            Computação Gráfica; Nuvens de Pontos 3D; Segmentação Geométrica;
+            Grafos de Vizinhança; PCA.
 
-% =============================================================================
-\section{Introdução}
-% =============================================================================
+            \vspace{5pt}
 
-A segmentação de dados é uma tarefa importante em Computação Gráfica,
-especialmente no processamento e na análise de modelos tridimensionais.
-Entre suas aplicações estão a identificação de regiões em objetos,
-a separação de componentes de modelos digitais e a reconstrução de
-superfícies. Nesse contexto, as nuvens de pontos representam objetos
-tridimensionais por meio de conjuntos de pontos distribuídos no espaço,
-permitindo a representação de formas complexas. Entretanto, segmentar
-esses dados ainda é um desafio, principalmente quando existem
-variações de densidade, ruídos ou mudanças acentuadas na geometria
-das superfícies.
+            \noindent\textbf{Abstract.}
+            Three-dimensional point cloud segmentation is an important task in Computer
+            Graphics, but it remains challenging in regions where distinct surfaces are
+            spatially close or exhibit sharp orientation changes. This work presents CASING
+            (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), an
+            extension of SING that incorporates surface normal orientation into the
+            distance criterion used to construct the neighborhood graph. The implementation
+            combines Euclidean distance, local density information, and a penalty based on
+            the dot product between surface normals. The initial evaluation was conducted
+            on a synthetic cube containing 900 points distributed over six faces, allowing
+            the analysis of connectivity, fragmentation, and separation between surfaces.
+            Experiments showed that $\epsilon=2.1$ produces six connected components
+            corresponding to the six faces while keeping the retained connections within
+            their respective surfaces, including under Gaussian noise with standard
+            deviation $0.01$. Additional experimental alternatives based on a sigmoid
+            penalty and PCA-derived local measures, including anisotropy, Surface
+            Variation, $\lambda_3$, and principal eigenvector orientation, were also
+            investigated. These alternatives did not provide sufficient improvement over
+            the original CASING configuration on the evaluated cube to justify their
+            integration into the main implementation. The current results support the
+            feasibility of the approach on the analyzed synthetic model, while further
+            evaluation on other geometries, noise levels, and more complex point clouds
+            remains necessary.
 
-Métodos tradicionais de agrupamento apresentam limitações nesse
-cenário. O K-Means, por exemplo, exige que o número de grupos seja
-definido previamente, enquanto métodos baseados em grafos de vizinhança
-podem apresentar dificuldades quando utilizam critérios de distância
-que não consideram adequadamente as características locais dos dados.
-Uma distância fixa pode deixar de conectar pontos pertencentes à mesma
-região em áreas esparsas ou estabelecer conexões indevidas entre regiões
-distintas em áreas mais densas.
+            \vspace{3pt}
 
-Como alternativa, \textcite{marin2024sing} propuseram o
-\textit{Stability-Incorporated Neighborhood Graph} (SING), um método
-que incorpora informações de densidade local ao critério de proximidade
-entre pontos. A abordagem utiliza a distância de cada ponto ao seu
-vizinho mais próximo para adaptar as conexões do grafo às características
-da distribuição dos dados. Além disso, emprega homologia persistente
-para analisar a estabilidade das estruturas formadas em diferentes
-escalas, auxiliando na identificação de parâmetros relevantes para o
-agrupamento. Os resultados apresentados pelos autores demonstram a
-aplicabilidade do método em conjuntos de dados com diferentes
-distribuições e variações de densidade.
+            \noindent\textbf{Keywords:}
+            Computer Graphics; 3D Point Clouds; Geometric Segmentation;
+            Neighborhood Graphs; PCA.
 
-Apesar dessas contribuições, a aplicação do SING à segmentação de
-superfícies tridimensionais ainda apresenta oportunidades de
-investigação. Em particular, a distância entre pontos, isoladamente,
-não representa necessariamente as mudanças de orientação entre
-superfícies próximas. Dessa forma, pontos pertencentes a faces
-geometricamente distintas podem ser conectados quando estão
-espacialmente próximos, dificultando a separação adequada de regiões
-de um mesmo objeto.
+        \end{minipage}
 
-Diante desse problema, este trabalho investiga a seguinte questão:
-a incorporação da orientação das normais das superfícies ao critério
-de distância do SING pode melhorar a separação de regiões
-geometricamente distintas em nuvens de pontos tridimensionais?
-Como hipótese, considera-se que a penalização de conexões entre
-pontos com orientações de normais diferentes pode reduzir ligações
-indevidas entre superfícies, preservando as conexões em regiões
-com orientação semelhante.
-
-Para investigar essa hipótese, é apresentada a abordagem CASING
-(\textit{Curvature-Aware Stability-Incorporated Neighborhood Graph}),
-uma extensão do SING que incorpora uma penalização baseada na
-orientação das normais ao cálculo das distâncias entre pontos.
-O trabalho contempla a implementação dessa modificação, a construção
-do grafo de vizinhança e a identificação de componentes conexas,
-além do uso de homologia persistente na análise da estrutura dos dados.
-A avaliação inicial utiliza modelos tridimensionais sintéticos,
-permitindo observar o comportamento da abordagem em superfícies
-com diferentes orientações. Por fim, são discutidos os resultados
-obtidos, as limitações da implementação atual e as possibilidades
-de avaliação em conjuntos de dados tridimensionais mais complexos.
+        \vspace{8pt}
+    ]
 
 % =============================================================================
-\section{Trabalho de Referência e Trabalhos Relacionados}
-% =============================================================================
-O trabalho que fundamenta esta pesquisa é o artigo \textit{SING: Stability-Incorporated Neighborhood Graph}, publicado
-por \textcite{marin2024sing} na conferência SIGGRAPH Asia. Os autores
-apresentam uma estrutura de grafo de proximidade que incorpora
-informações sobre a densidade local dos dados, buscando melhorar
-a identificação de agrupamentos em conjuntos de pontos com
-distribuições geométricas variadas \parencite{marin2024sing}.
-
-A proposta do SING parte dos grafos de vizinhança tradicionais,
-nos quais dois pontos são conectados quando a distância entre
-eles satisfaz determinado critério. Um exemplo é o grafo de
-vizinhança por raio, que utiliza um parâmetro global para definir
-quais pontos devem ser ligados. Entretanto, esse critério pode
-apresentar dificuldades em conjuntos com densidades diferentes,
-pois um mesmo valor de distância pode ser adequado para regiões
-densas, mas insuficiente para regiões esparsas.
-
-Como alternativa, o SING utiliza a distância de cada ponto ao
-seu vizinho mais próximo para adaptar o critério de proximidade
-à densidade local. Dessa forma, a conexão entre dois pontos
-considera não apenas a distância euclidiana entre eles, mas
-também as características locais da distribuição. Essa abordagem
-é apresentada como uma extensão do grafo de influência de
-esferas (\textit{Sphere of Influence Graph} -- SIG) \parencite{toussaint1988primal}, incorporando
-maior flexibilidade ao critério de construção das conexões.
-
-Outro aspecto importante do SING é a utilização da homologia
-persistente, técnica de análise topológica que permite observar
-como as componentes conexas do grafo se modificam conforme
-o parâmetro de proximidade varia. A análise dessas estruturas
-em diferentes escalas permite identificar agrupamentos que
-permanecem estáveis ao longo de determinados intervalos,
-oferecendo suporte à escolha de parâmetros relevantes para
-o agrupamento.
-
-O artigo também destaca a flexibilidade do método em relação
-à métrica utilizada, permitindo incorporar diferentes critérios
-de distância conforme as características do problema. Entre
-as possibilidades discutidas pelos autores estão métricas
-anisotrópicas e informações relacionadas à curvatura de
-superfícies, apontadas como direções de investigação para
-trabalhos futuros.
-
-É nesse contexto que se insere o CASING. Enquanto o SING
-considera a proximidade e a densidade local dos pontos, a
-extensão desenvolvida neste trabalho acrescenta um critério
-geométrico baseado na orientação das normais das superfícies.
-A intenção é penalizar conexões entre pontos cujas normais
-apresentam orientações suficientemente diferentes, reduzindo
-a possibilidade de unir regiões distintas apenas por estarem
-espacialmente próximas.
-
-Assim, o CASING mantém a estrutura geral de proximidade
-e a adaptação à densidade propostas pelo SING, modificando
-o cálculo das distâncias para considerar também informações
-geométricas da nuvem de pontos tridimensional. Essa
-modificação constitui o foco da investigação, cuja eficácia
-é analisada por meio de testes com modelos tridimensionais
-sintéticos.
-
-% =============================================================================
-\section{Proposta}
-\label{sec:proposta}
-% =============================================================================
-A proposta deste trabalho consiste em estender o critério de
-proximidade do SING para considerar características geométricas
-de nuvens de pontos tridimensionais. Enquanto o método original
-utiliza a distância euclidiana e a densidade local para determinar
-as conexões entre os pontos, o CASING acrescenta uma penalização
-baseada na orientação das normais estimadas para os pontos da
-superfície.
-
-A motivação dessa alteração está na possibilidade de existirem
-pontos espacialmente próximos que pertencem a superfícies com
-orientações distintas. Em modelos tridimensionais, essa situação
-pode ocorrer, por exemplo, nas regiões de encontro entre faces
-de um objeto. Nesses casos, considerar somente a distância e a
-densidade local pode favorecer conexões entre regiões que se
-deseja manter separadas. Ao incorporar a orientação das normais,
-o CASING busca aumentar o custo de conexão entre pontos que,
-apesar de próximos espacialmente, apresentam orientações de
-superfície significativamente diferentes.
-
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=\columnwidth]{figura1_sing_casing.png}
-    \caption{Comparação conceitual entre SING e CASING. No SING, pontos próximos podem ser conectados considerando distância e densidade. No CASING, a diferença na orientação das normais penaliza a conexão entre superfícies geometricamente distintas.}
-    \label{fig:sing-casing}
-\end{figure}
-
-\subsection{Critério de proximidade do SING}
-
-No método original, considera-se um conjunto de pontos $P$ e
-uma distância $d(a,b)$ entre dois pontos $a$ e $b$. A distância
-de cada ponto ao seu vizinho mais próximo é representada por
-$nn(a)$ e $nn(b)$. O critério de proximidade utiliza a seguinte
-semimétrica:
-
-\begin{equation}
-\hat{d}_{P}(a,b) =
-\frac{d(a,b)}{nn(a)+nn(b)}.
-\label{eq:sing_distancia}
-\end{equation}
-
-Dois pontos são conectados quando a distância calculada
-satisfaz o limite definido pelo parâmetro $\epsilon$:
-
-\begin{equation}
-\hat{d}_{P}(a,b) \leq \epsilon.
-\label{eq:sing_conexao}
-\end{equation}
-
-Essa formulação permite adaptar as conexões à densidade local
-da distribuição, reduzindo a dependência de uma distância
-euclidiana fixa.
-
-\subsection{Modificação proposta pelo CASING}
-
-A principal modificação proposta pelo CASING consiste na
-inclusão de um fator de penalização geométrica, calculado a
-partir das normais associadas aos pontos. Sejam
-$\mathbf{n}_a$ e $\mathbf{n}_b$ os vetores normais unitários
-dos pontos $a$ e $b$. A similaridade de orientação entre eles
-é obtida pelo produto escalar:
-
-\begin{equation}
-s(a,b) = \mathbf{n}_a \cdot \mathbf{n}_b.
-\label{eq:similaridade_normais}
-\end{equation}
-
-O produto escalar fornece uma medida da relação entre as
-orientações das duas normais. Para vetores unitários, valores
-próximos de $1$ indicam orientações semelhantes, enquanto
-valores menores indicam maior diferença entre suas direções.
-
-Com base nessa medida, define-se o fator de penalização:
-
-\begin{equation}
-P(a,b) =
-\begin{cases}
-1, & \text{se } s(a,b) > \tau,\\
-\lambda, & \text{caso contrário},
-\end{cases}
-\label{eq:penalizacao}
-\end{equation}
-
-em que $\tau$ representa o limiar de similaridade entre as
-normais e $\lambda$ representa o valor da penalização. Assim,
-quando as normais apresentam orientações suficientemente
-semelhantes, a distância não recebe penalização adicional.
-Caso contrário, seu valor é multiplicado por $\lambda$.
-
-Essa estratégia permite incorporar informação geométrica ao
-critério de proximidade sem abandonar a estrutura de grafo
-utilizada pelo SING. Dessa forma, pontos que apresentam pequena
-distância espacial, mas pertencem a regiões com orientações de
-superfície diferentes, podem ter sua conexão dificultada.
-
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=\columnwidth]{figura2_normais.png}
-    \caption{Nuvem de pontos 3D com normais estimadas, destacando diferentes orientações nas superfícies do modelo.}
-    \label{fig:normais}
-\end{figure}
-
-Além do fator de penalização baseado na orientação das normais,
-a implementação permite ajustar a influência das diferenças de
-densidade entre os pontos por meio de um expoente $\rho$. A
-distância utilizada pelo CASING é definida por:
-
-\begin{equation}
-d_{\text{CASING}}(a,b) =
-\frac{d(a,b)P(a,b)}
-{nn(a)+nn(b)}
-\left(
-\frac{\max(nn(a),nn(b))}
-{\min(nn(a),nn(b))}
-\right)^{\rho}.
-\label{eq:casing_distancia}
-\end{equation}
-
-Nessa expressão, $d(a,b)$ corresponde à distância euclidiana
-entre os pontos, $nn(a)$ e $nn(b)$ representam as distâncias
-dos pontos aos seus respectivos vizinhos mais próximos,
-$P(a,b)$ corresponde ao fator de penalização baseado na
-orientação das normais e $\rho$ controla a influência da
-diferença de densidade local.
-
-Quando $\rho=0$, o fator associado à diferença de densidade
-é igual a um, não acrescentando influência a esse aspecto.
-Da mesma forma, quando $P(a,b)=1$, a distância não sofre
-penalização adicional pela diferença de orientação das normais.
-
-A construção do grafo utiliza essa distância modificada.
-Assim, dois pontos são conectados quando:
-
-\begin{equation}
-d_{\text{CASING}}(a,b) \leq \epsilon.
-\label{eq:casing_conexao}
-\end{equation}
-
-Dessa maneira, a principal diferença em relação ao SING está
-na utilização de uma informação geométrica baseada na orientação
-das normais para modificar o custo de conexão entre os pontos,
-mantendo a estrutura geral de grafo de proximidade baseada na
-densidade local.
-
-É importante destacar que a informação geométrica utilizada
-pela implementação atual não corresponde ao cálculo explícito
-da curvatura diferencial da superfície. O fator de penalização
-constitui um indicador baseado na orientação das normais,
-utilizado para representar diferenças geométricas entre regiões
-da superfície. Portanto, embora o termo ``Curvature-Aware''
-faça parte do nome CASING, a versão implementada neste trabalho
-não calcula diretamente uma medida diferencial de curvatura.
-
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=\columnwidth]{figura3_fluxograma.png}
-    \caption{Fluxo de processamento do CASING, desde a entrada da nuvem de pontos até a visualização dos componentes segmentados.}
-    \label{fig:fluxograma-casing}
-\end{figure}
-
-\subsection{Etapas da abordagem}
-
-A implementação do CASING organiza o processamento em etapas.
-Inicialmente, a nuvem de pontos tridimensional é carregada e
-suas normais são estimadas. Em seguida, são calculadas as
-distâncias aos vizinhos mais próximos, que são utilizadas na
-adaptação do critério de proximidade à densidade local.
-
-Posteriormente, a similaridade entre as normais dos pontos é
-calculada e utilizada para determinar o fator de penalização
-geométrica. A partir dessas informações, é construída a matriz
-de distâncias modificada do CASING.
-
-Em seguida, são construídas as conexões que satisfazem o
-critério definido por $\epsilon$. As componentes conexas do
-grafo resultante são então identificadas e utilizadas como
-agrupamentos da nuvem de pontos. Por fim, a implementação
-calcula o diagrama de persistência como uma análise topológica
-complementar da estrutura obtida.
-
-É importante ressaltar que, na versão atual da implementação,
-o diagrama de persistência não realiza a seleção automática do
-valor de $\epsilon$. O parâmetro é definido como entrada do
-algoritmo, enquanto a análise de persistência é utilizada de
-forma complementar para investigar a estrutura topológica
-resultante.
-
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=\columnwidth]{figura4_original_vs_casing.png}
-    \caption{Comparação entre o modelo original e o resultado da segmentação obtida pelo CASING.}
-    \label{fig:resultado-casing}
-\end{figure}
-
-Portanto, a contribuição investigada neste trabalho é a
-incorporação da orientação das normais ao critério de
-proximidade do SING, buscando reduzir conexões indevidas entre
-superfícies distintas. A proposta mantém a ideia de adaptação
-à densidade local presente no SING e acrescenta uma informação
-geométrica para modificar o custo de conexão entre pontos.
-
-Embora o nome CASING faça referência ao conceito de
-``Curvature-Aware'', a implementação analisada neste trabalho
-não realiza um cálculo explícito da curvatura diferencial da
-superfície. A característica geométrica empregada é obtida a
-partir da orientação das normais estimadas para os pontos,
-funcionando como um indicador de diferenças de orientação entre
-regiões da superfície. Essa distinção é importante para delimitar
-o escopo da implementação apresentada e evitar que a proposta
-seja interpretada como um método de cálculo direto de curvatura.
-% =============================================================================
-\section{Implementação}
-% =============================================================================
-% =============================================================================
-% OBSERVAÇÃO: PREENCHER POSTERIORMENTE AS INFORMAÇÕES MARCADAS
-% ENTRE COLCHETES, ESPECIALMENTE VERSÕES, SISTEMA OPERACIONAL,
-% HARDWARE E IDENTIFICAÇÃO EXATA DO COMMIT DA BASELINE.
-% As lacunas foram mantidas explicitamente para serem preenchidas
-% após a conferência do ambiente e dos repositórios utilizados.
+    \section{Introdução}
 % =============================================================================
 
-A implementação do CASING foi desenvolvida na linguagem Python,
-utilizando como base a estrutura do repositório original do SING.
-O projeto foi organizado em módulos responsáveis pelo processamento
-das nuvens de pontos, estimação das normais, cálculo das distâncias,
-construção do grafo de vizinhança e visualização dos resultados.
+    A segmentação de dados é uma tarefa importante em Computação Gráfica,
+    especialmente no processamento e na análise de modelos tridimensionais.
+    Entre suas aplicações estão a identificação de regiões em objetos, a separação
+    de componentes de modelos digitais e a reconstrução de superfícies. Nesse
+    contexto, as nuvens de pontos representam objetos tridimensionais por meio de
+    conjuntos de pontos distribuídos no espaço, permitindo representar formas
+    complexas sem exigir uma malha explícita. Entretanto, segmentar esses dados
+    continua sendo um desafio, principalmente quando existem variações de
+    densidade, ruído ou mudanças acentuadas na geometria das superfícies.
+    Revisões recentes mostram que a segmentação de nuvens de pontos envolve
+    abordagens geométricas, baseadas em regiões e grafos, além de métodos de
+    aprendizado, dependendo do cenário e do tipo de informação disponível
+    \parencite{zhou2025advancements}.
 
-A principal alteração em relação à implementação original está
-no módulo \texttt{casing\_geometry.py}, responsável pelo cálculo
-da matriz de distâncias CASING. Nesse módulo, foi incorporado
-o fator de penalização baseado no produto escalar entre as normais
-dos pontos, conforme apresentado na Seção~\ref{sec:proposta}.
+    Métodos baseados somente na distância espacial podem produzir conexões
+    inadequadas quando duas superfícies distintas estão próximas no espaço
+    Euclidiano. Em um objeto com faces que se encontram em uma quina, por exemplo,
+    pontos pertencentes a faces diferentes podem estar muito próximos, apesar de
+    possuírem orientações de superfície distintas. Assim, utilizar somente a
+    proximidade espacial pode dificultar a separação geométrica das regiões.
 
-O processamento principal é coordenado pelo arquivo
-\texttt{casing\_main.py}, que realiza o carregamento da nuvem
-de pontos, estima suas normais, calcula a matriz de distâncias
-modificada e identifica as componentes conexas do grafo.
-O módulo \texttt{utils.py} contém funções auxiliares, incluindo
-a estimação e orientação das normais e a aplicação de ruído
-gaussiano. Já o módulo \texttt{compare.py} é responsável
-pelo cálculo do diagrama de persistência, enquanto
-\texttt{draw.py} concentra as funcionalidades de visualização
-dos modelos tridimensionais.
+    Como referência para este trabalho, \textcite{marin2024sing} propuseram o
+    \textit{Stability-Incorporated Neighborhood Graph} (SING), uma abordagem que
+    incorpora informações de densidade local ao critério de proximidade entre
+    pontos. A ideia central é adaptar o critério de conexão às características
+    locais da distribuição dos pontos, reduzindo a dependência de um único valor
+    de distância Euclidiana. O método também pode ser analisado sob diferentes
+    escalas por meio de ferramentas de topologia computacional, incluindo
+    homologia persistente.
 
-As principais bibliotecas utilizadas foram Open3D, para
-processamento e visualização de nuvens de pontos; NumPy,
-para operações numéricas; SciPy, para estruturas espaciais
-e identificação de componentes conexas; scikit-learn,
-como parte do ambiente de processamento; e GUDHI, para
-o cálculo de estruturas relacionadas à homologia persistente.
+    Apesar dessas contribuições, a proximidade e a densidade local não descrevem
+    por completo a geometria de uma superfície tridimensional. Em particular,
+    pontos espacialmente próximos podem pertencer a superfícies com orientações
+    diferentes. Essa observação motivou a investigação de uma extensão do SING
+    que incorpore informações geométricas locais ao custo das conexões.
 
-% =============================================================================
-% OBSERVAÇÃO -- PREENCHER VERSÕES DAS TECNOLOGIAS
-%
-% É necessário informar as versões efetivamente utilizadas
-% no ambiente de execução do projeto.
-%
-Python: [INSERIR VERSÃO]
+    Diante desse problema, este trabalho investiga se a incorporação da orientação
+    das normais das superfícies ao critério de distância do SING pode contribuir
+    para a separação de regiões geometricamente distintas em nuvens de pontos
+    tridimensionais. A hipótese inicial é que uma penalização aplicada a conexões
+    entre pontos com orientações de normais suficientemente diferentes pode
+    dificultar ligações indevidas entre superfícies próximas, preservando as
+    conexões em regiões com orientação semelhante.
 
-Open3D: [INSERIR VERSÃO]
-
-NumPy: [INSERIR VERSÃO]
-
-SciPy: [INSERIR VERSÃO]
-
-scikit-learn: [INSERIR VERSÃO]
-
-GUDHI: [INSERIR VERSÃO]
-%
-% As versões devem ser conferidas no ambiente virtual utilizado
-% para executar o CASING.
-% =============================================================================
-
-A estimação das normais é realizada por meio de vizinhanças
-locais, utilizando o método de busca por vizinhos mais próximos
-(KNN) disponibilizado pelo Open3D. Na implementação principal,
-é utilizado um número de 15 vizinhos para essa etapa. Após a
-estimação, as normais são utilizadas no cálculo da similaridade
-de orientação e, consequentemente, na determinação da penalização
-geométrica aplicada às distâncias entre os pontos.
-
-É importante destacar que a implementação atual não realiza
-um cálculo explícito da curvatura diferencial da superfície.
-A informação geométrica utilizada pelo CASING é obtida a partir
-da orientação das normais estimadas para os pontos. Dessa forma,
-a etapa geométrica do método deve ser entendida como um indicador
-baseado na orientação local das superfícies, utilizado para
-modificar o custo de conexão entre pontos.
-
-A construção do grafo utiliza a matriz de distâncias CASING
-e o parâmetro $\epsilon$ para determinar quais pares de pontos
-serão conectados. As componentes conexas são identificadas
-por meio das funcionalidades de processamento de grafos
-disponibilizadas pelo SciPy. O diagrama de persistência também
-é calculado durante o processamento, como recurso complementar
-de análise topológica.
-
-Os principais parâmetros de configuração da implementação
-são apresentados na Tabela~\ref{tab:parametros-casing}.
-
-\begin{table}[ht]
-\centering
-\caption{Parâmetros de configuração do CASING.}
-\label{tab:parametros-casing}
-\small
-\begin{tabularx}{\columnwidth}{c|c|X}
-\hline
-\textbf{Parâmetro} &
-\textbf{Valor padrão} &
-\textbf{Descrição} \\
-\hline
-$\epsilon$ & 1.8 &
-Limiar de conexão do grafo. \\
-
-$\tau$ & 0.85 &
-Limiar de similaridade das normais. \\
-
-$\lambda$ & 10.0 &
-Fator de penalização geométrica. \\
-
-$\rho$ & 0.0 &
-Expoente de ajuste da densidade. \\
-
-$k$ & 15 &
-Número de vizinhos na estimação das normais. \\
-\hline
-\end{tabularx}
-\end{table}
-
-Os valores apresentados correspondem aos parâmetros padrão
-definidos no código. Caso sejam utilizados valores diferentes
-nos experimentos, eles deverão ser especificados na descrição
-da metodologia experimental e apresentados juntamente com
-os respectivos resultados.
+    A partir dessa hipótese, foi desenvolvida a abordagem CASING
+    (\textit{Curvature-Aware Stability-Incorporated Neighborhood Graph}), mantendo
+    a estrutura geral do SING e acrescentando um fator de penalização baseado na
+    orientação das normais. Além da implementação da proposta, foram realizados
+    experimentos para analisar a conectividade do grafo, a fragmentação das
+    superfícies, a influência do parâmetro $\epsilon$ e a robustez sob ruído.
+    Posteriormente, foram investigadas alternativas de modificação da penalização
+    e medidas geométricas locais derivadas de PCA. Os resultados obtidos permitem
+    delimitar quais modificações apresentaram evidências suficientes para
+    continuar na implementação e quais permaneceram apenas como experimentos.
 
 % =============================================================================
-% OBSERVAÇÃO -- IDENTIFICAÇÃO DA BASELINE
-%
-% É necessário informar a identificação exata da versão do
-% repositório SING utilizada como baseline.
-%
-Repositório original SING:
-[INSERIR URL]
-
-Repositório do CASING:
-[INSERIR URL]
-
-Commit ou tag da baseline:
-[INSERIR HASH OU TAG]
-
-% IMPORTANTE:
-% utilizar o hash ou a tag da versão efetivamente utilizada
-% como referência para a comparação.
-%
-% Não informar apenas a quantidade de commits ou a versão
-% aproximada do repositório.
+    \section{Trabalho de Referência e Trabalhos Relacionados}
 % =============================================================================
 
-Para fins de comparação, o SING é considerado a baseline
-principal deste trabalho, uma vez que o CASING foi desenvolvido
-a partir de sua estrutura e mantém o princípio geral do critério
-de proximidade baseado na densidade local. A identificação exata
-da versão do SING utilizada como referência deve ser registrada
-para garantir a reprodutibilidade da comparação experimental.
+    O trabalho que fundamenta esta pesquisa é o artigo
+    \textit{SING: Stability-Incorporated Neighborhood Graph}, de
+    \textcite{marin2024sing}, utilizado como referência para a implementação do
+    CASING. O SING constitui a base estrutural do projeto, enquanto o presente
+    trabalho investiga a inclusão de informação geométrica baseada em orientação.
+
+    O SING propõe uma estrutura de grafo de vizinhança que incorpora informações
+    de densidade local para tornar o critério de proximidade mais adaptável à
+    distribuição dos pontos. Em um grafo de vizinhança convencional, uma conexão
+    pode ser determinada por um raio ou por um limiar global aplicado à distância
+    entre dois pontos. Esse tipo de critério pode ser inadequado quando diferentes
+    regiões apresentam densidades distintas. O SING procura reduzir esse problema
+    utilizando a distância de cada ponto ao seu vizinho mais próximo como parte
+    do critério de proximidade \parencite{marin2024sing}.
+
+    A estrutura do SING também permite analisar a estabilidade das componentes
+    conexas conforme o limiar de proximidade varia. Essa característica é
+    particularmente relevante para o presente trabalho porque a implementação do
+    CASING preserva a ideia de construção de um grafo e de identificação de
+    componentes conexas, modificando o custo utilizado para determinar as
+    conexões.
+
+    Na literatura de processamento de nuvens de pontos, informações geométricas
+    locais também são utilizadas para caracterizar regiões e identificar mudanças
+    de superfície. Hackel et al. \parencite{hackel2016contour}, por exemplo,
+    investigaram a detecção de contornos em nuvens de pontos não estruturadas,
+    tratando mudanças geométricas locais como características relevantes. Essa
+    linha de trabalho é relacionada ao CASING porque reforça a importância de
+    informações geométricas locais para distinguir regiões distintas, embora o
+    objetivo e o mecanismo de segmentação sejam diferentes.
+
+    Outra linha de investigação utiliza vizinhanças locais e propriedades
+    derivadas da distribuição dos pontos. Weinmann et al.
+    \parencite{weinmann2015semantic} discutem a utilização de características
+    geométricas locais obtidas a partir de vizinhanças e autovalores da estrutura
+    local para interpretação de nuvens de pontos. Essa abordagem fornece contexto
+    para os experimentos de PCA realizados neste trabalho, nos quais foram
+    analisadas anisotropia, Surface Variation e outros indicadores derivados dos
+    autovalores.
+
+    Métodos baseados em PCA também são utilizados para obter informações sobre a
+    estrutura local da superfície. O menor autovalor está relacionado à variação
+    dos pontos em torno do plano local ajustado, enquanto combinações dos
+    autovalores podem formar descritores geométricos como anisotropia e Surface
+    Variation \parencite{weinmann2015semantic}. Por esse motivo, essas medidas
+    foram investigadas experimentalmente no CASING antes de qualquer decisão de
+    incorporá-las ao método principal.
+
+    Neste trabalho, entretanto, as informações de PCA são tratadas como
+    investigações experimentais. O objetivo foi verificar empiricamente se
+    medidas como anisotropia, Surface Variation, $\lambda_3$ e orientação do
+    autovetor principal apresentariam comportamento útil para a segmentação antes
+    de considerar sua incorporação ao método.
+
+    O SING utilizado como referência está disponível em:
+
+    \begin{center}
+        \url{https://github.com/di-marin/SING}
+    \end{center}
+
+    A implementação desenvolvida neste trabalho está disponível em:
+
+    \begin{center}
+        \url{https://github.com/IagoRochaDev/CASING}
+    \end{center}
 
 % =============================================================================
-% OBSERVAÇÃO -- PREENCHER CONFIGURAÇÃO DO AMBIENTE COMPUTACIONAL
-%
-% É necessário informar a configuração do computador utilizado
-% para executar os experimentos.
-%
-
-Sistema operacional: [INSERIR SISTEMA E VERSÃO]
-
-Processador (CPU):
-[INSERIR MODELO]
-
-Memória RAM:
-[INSERIR CAPACIDADE]
-
-Placa de vídeo (GPU):
-[INSERIR MODELO]
-
-Ambiente de execução:
-[INSERIR: máquina local, máquina virtual, nuvem etc.]
-
-
-% Caso a GPU não seja utilizada diretamente nos experimentos,
-% isso também pode ser informado.
+    \section{Proposta}
 % =============================================================================
 
-O desenvolvimento e a execução dos experimentos foram realizados
-em ambiente computacional local, cuja configuração de hardware
-e software será apresentada para permitir a reprodução dos
-resultados obtidos.
+    A proposta principal deste trabalho consiste em estender o critério de
+    proximidade do SING para considerar uma informação geométrica baseada na
+    orientação das normais dos pontos. A estrutura de construção do grafo e o
+    princípio de adaptação à densidade local são mantidos, enquanto a distância
+    utilizada para decidir as conexões recebe uma penalização quando as normais
+    dos pontos apresentam orientação suficientemente diferente.
 
-Para garantir a reprodutibilidade das execuções que envolvem
-operações aleatórias, a implementação utiliza uma semente
-aleatória fixa, definida no código como 1335. Essa configuração
-permite obter resultados consistentes nas etapas que dependem
-de geração aleatória controlada.
+    \subsection{Critério de proximidade}
 
-O código também permite configurar a quantidade de pontos
-utilizados nos modelos sintéticos e a intensidade do ruído
-gaussiano adicionado às nuvens de pontos. Esses parâmetros
-podem ser modificados durante os experimentos para avaliar
-o comportamento do método sob diferentes condições de
-amostragem e perturbação.
+    Considerando um conjunto de pontos $P$, sejam $a$ e $b$ dois pontos e
+    $d(a,b)$ a distância Euclidiana entre eles. Seja ainda $nn(a)$ e $nn(b)$
+    a distância de cada ponto ao seu vizinho mais próximo.
 
-A execução principal do CASING é realizada por meio do arquivo
-\texttt{casing\_main.py}, que disponibiliza parâmetros para
-configurar o modelo utilizado, a quantidade de pontos, o nível
-de ruído e os parâmetros do critério de proximidade. Entre os
-parâmetros disponibilizados estão o modelo de entrada, o número
-de pontos por face nos modelos sintéticos, o nível de ruído,
-$\epsilon$, $\rho$, $\tau$, $\lambda$ e a opção de visualização
-das normais.
+    A formulação utilizada como base para o critério de proximidade é:
 
-Na configuração utilizada como referência para os experimentos
-iniciais, os parâmetros padrão são $\epsilon=1.8$,
-$\tau=0.85$, $\lambda=10.0$, $\rho=0.0$ e $k=15$.
-Esses valores representam a configuração padrão da implementação
-e não devem ser interpretados como valores necessariamente
-ótimos para todos os modelos ou situações avaliadas.
+    \begin{equation}
+        \hat{d}_{P}(a,b) =
+        \frac{d(a,b)}{nn(a)+nn(b)}.
+        \label{eq:sing_distancia}
+    \end{equation}
 
-Por fim, destaca-se que o parâmetro $\epsilon$ é informado
-na execução do programa, enquanto o diagrama de persistência
-é calculado como uma análise complementar. Na versão atual,
-o valor de $\epsilon$ não é selecionado automaticamente a partir
-do diagrama de persistência. Assim, quando diferentes valores
-de $\epsilon$ forem utilizados nos experimentos, cada configuração
-deverá ser registrada e analisada separadamente.
+    Essa normalização permite considerar a escala local da distribuição dos
+    pontos. O par é candidato a uma conexão quando a distância normalizada
+    satisfaz o limiar de proximidade utilizado na construção do grafo.
 
-% =============================================================================
-\section{Metodologia Experimental}
-% =============================================================================
-% A metodologia experimental foi definida com o objetivo de comparar o
-% comportamento do CASING em relação ao SING, mantendo condições equivalentes
-% de entrada e de execução. Os campos que dependem dos experimentos realizados
-% serão preenchidos posteriormente.
+    \subsection{Penalização baseada nas normais}
 
-\subsection{Questão experimental}
+    Sejam $\mathbf{n}_a$ e $\mathbf{n}_b$ os vetores normais unitários associados
+    aos pontos $a$ e $b$. A similaridade de orientação é calculada por:
 
-O experimento tem como objetivo verificar se a incorporação de informações
-geométricas baseadas na orientação das normais melhora a construção do grafo de
-vizinhança em comparação com o método SING original. Em particular, busca-se
-avaliar se a penalização aplicada pelo CASING a pares de pontos com orientações
-de normais diferentes contribui para evitar conexões inadequadas entre regiões
-geometricamente próximas, mas pertencentes a superfícies com orientações
-distintas.
+    \begin{equation}
+        s(a,b) = \mathbf{n}_a \cdot \mathbf{n}_b.
+        \label{eq:similaridade_normais}
+    \end{equation}
 
-A questão experimental pode ser formulada da seguinte maneira:
+    Para normais unitárias, valores próximos de $1$ indicam orientações
+    semelhantes. A implementação principal utiliza o limiar $\tau=0.85$ para
+    determinar se a orientação dos pontos é suficientemente semelhante.
 
-\textit{A utilização da orientação das normais na construção do grafo de
-vizinhança permite ao CASING produzir uma separação das regiões da superfície
-mais adequada do que aquela obtida pelo SING, sob condições equivalentes de
-execução?}
+    O fator de penalização utilizado na implementação é:
 
-A hipótese considerada é que a incorporação da informação geométrica das
-normais pode reduzir conexões indesejadas entre regiões próximas no espaço
-Euclidiano, principalmente em situações nas quais a proximidade entre pontos
-não representa necessariamente uma relação adequada de vizinhança sobre a
-superfície.
+    \begin{equation}
+        P(a,b) =
+        \begin{cases}
+            1, & \text{se } s(a,b) > \tau,\\
+            \lambda, & \text{caso contrário},
+        \end{cases}
+        \label{eq:penalizacao}
+    \end{equation}
 
-\subsection{Baseline e variantes}
+    em que $\lambda$ representa o fator de penalização, configurado como
+    $10.0$ nos experimentos principais.
 
-A baseline utilizada no experimento é o método SING (\textit{Stability
-Incorporated Neighborhood Graph}), utilizado como referência para a comparação
-com a proposta. O SING utiliza a distância Euclidiana combinada com uma medida
-de densidade local para determinar as conexões entre pontos.
+    A distância utilizada pelo CASING pode ser representada, na configuração
+    com $\rho=0$, por:
 
-A proposta experimental corresponde ao CASING (\textit{Curvature-Aware
-Stability-Incorporated Neighborhood Graph}), implementado a partir da estrutura
-do SING e estendido com uma penalização baseada na orientação das normais
-estimadas para os pontos da nuvem.
+    \begin{equation}
+        d_{\mathrm{CASING}}(a,b) =
+        \frac{d(a,b)P(a,b)}{nn(a)+nn(b)}.
+        \label{eq:casing_distancia}
+    \end{equation}
 
-Para garantir uma comparação sob condições equivalentes, SING e CASING devem
-receber as mesmas entradas e, quando aplicável, utilizar os mesmos parâmetros
-de geração das nuvens de pontos, níveis de ruído e condições de execução.
+    A implementação também preserva o parâmetro de densidade herdado da estrutura
+    do SING. Nos experimentos apresentados neste artigo, foi utilizado
+    $\rho=0.0$, de modo que esse fator não introduz influência adicional na
+    configuração avaliada.
 
-No CASING, a estimação das normais é realizada utilizando uma vizinhança de
-$k=15$ pontos. A similaridade entre duas normais é determinada pelo produto
-escalar entre seus vetores, sendo utilizado o limiar $\tau=0.85$ para
-diferenciar orientações consideradas semelhantes ou distintas. Quando a
-similaridade não satisfaz esse limiar, é aplicada uma penalização
-$\lambda=10.0$ à distância utilizada na construção do grafo.
+    A conexão entre dois pontos é então determinada pelo limiar $\epsilon$:
 
-Os parâmetros utilizados como configuração padrão da proposta são apresentados
-na Tabela~\ref{tab:parametros-casing}.
+    \begin{equation}
+        d_{\mathrm{CASING}}(a,b) \leq \epsilon.
+        \label{eq:casing_conexao}
+    \end{equation}
 
-% =============================================================================
+    Dessa forma, pontos próximos espacialmente podem deixar de ser conectados
+    quando apresentam orientações de normais suficientemente diferentes.v
 
-\subsection{Dados, modelos ou cenas}
+    \subsection{Interpretação geométrica}
 
-Os experimentos são realizados sobre modelos tridimensionais representados
-por nuvens de pontos. As entradas são processadas pelo programa desenvolvido
-em Python, que realiza a geração ou leitura da nuvem, estimação das normais,
-construção da matriz de distâncias do CASING e posterior construção do grafo
-de vizinhança.
+    Embora o nome CASING faça referência ao conceito de ``Curvature-Aware'', a
+    implementação avaliada neste trabalho não calcula diretamente uma medida
+    diferencial de curvatura. A informação geométrica utilizada é um indicador
+    baseado na orientação das normais associadas aos pontos.
 
-% Os dados abaixo devem ser preenchidos de acordo com os experimentos
-% efetivamente realizados.
-%
-Modelos utilizados:
-[INSERIR NOMES DOS MODELOS/CENAS]
+    Essa distinção é importante porque o produto escalar entre normais fornece
+    informação sobre mudança de orientação, mas não constitui, isoladamente, um
+    cálculo explícito da curvatura diferencial da superfície. Portanto, neste
+    trabalho o termo ``\textit{Curvature-Aware}'' é utilizado para descrever a intenção da
+    extensão, enquanto a implementação efetivamente analisada emprega orientação
+    de normais como informação geométrica local.
 
-Origem dos modelos:
-[INSERIR ORIGEM/BASE DE DADOS OU INFORMAR SE FORAM GERADOS]
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=\columnwidth]{images/figura1_sing_casing}
+        \caption{Visão conceitual da extensão do SING proposta pelo CASING.}
+        \label{fig:sing-casing}
+    \end{figure}
 
-Quantidade de modelos:
-[INSERIR QUANTIDADE]
-
-Quantidade de pontos por modelo:
-[INSERIR QUANTIDADE OU FAIXA]
-
-Resolução/representação:
-[INSERIR INFORMAÇÃO, SE APLICÁVEL]
-
-Critérios de seleção:
-[INSERIR CRITÉRIOS UTILIZADOS]
-
-Quando forem utilizados modelos sintéticos, sua escolha deverá priorizar
-situações nas quais seja possível observar o efeito da orientação das normais
-sobre a construção do grafo. Dessa forma, modelos que apresentem regiões ou
-faces próximas com diferentes orientações são particularmente relevantes para
-a análise do comportamento do CASING.
-
-\subsection{Métricas e protocolo}
-
-A comparação entre SING e CASING será realizada mantendo-se as condições de
-entrada equivalentes para os dois métodos. Para cada modelo, os métodos serão
-executados utilizando a mesma quantidade de pontos e os mesmos parâmetros de
-geração da entrada, quando aplicável.
-
-O parâmetro $\epsilon$, responsável pelo limiar de conexão do grafo, será
-mantido em $1.8$ na configuração padrão do CASING. Os demais parâmetros da
-proposta serão mantidos conforme a configuração apresentada na
-Tabela~\ref{tab:parametros-casing}, salvo quando um experimento específico
-avaliar a influência de determinado parâmetro.
-
-A implementação utiliza a semente aleatória fixa $1335$, de modo a permitir a
-reprodução das entradas e das condições de execução quando houver etapas
-aleatórias na geração ou perturbação dos dados.
-
-Quantidade de execuções:
-[INSERIR NÚMERO DE EXECUÇÕES POR CONFIGURAÇÃO]
-
-Sementes adicionais, caso utilizadas:
-[INSERIR OU INFORMAR QUE FOI UTILIZADA SOMENTE A SEMENTE 1335]
-
-Níveis de ruído:
-[INSERIR, CASO TENHAM SIDO UTILIZADOS]
-
-Métricas quantitativas:
-[INSERIR MÉTRICAS EFETIVAMENTE UTILIZADAS]
-
-Forma de comparação:
-[INSERIR COMO OS RESULTADOS DE SING E CASING SERÃO COMPARADOS]
-
-Como resultado do processamento, são analisadas as estruturas de vizinhança
-produzidas pelos métodos, bem como suas respectivas representações
-tridimensionais e, quando aplicável, os diagramas de persistência gerados com
-a biblioteca GUDHI. A análise visual é utilizada como complemento à avaliação
-dos resultados, permitindo observar a formação dos grupos e as conexões
-produzidas em diferentes regiões da superfície.
-
-O diagrama de persistência é tratado como uma representação complementar da
-estrutura obtida pelo método. Na implementação atual, o parâmetro $\epsilon$
-é fornecido como configuração de entrada e não é automaticamente selecionado
-a partir do diagrama de persistência.
-
-Para garantir uma comparação justa, SING e CASING serão avaliados sobre as
-mesmas entradas e sob as mesmas condições experimentais. Dessa forma, eventuais
-diferenças observadas nos resultados poderão ser relacionadas principalmente à
-incorporação da informação de orientação das normais proposta pelo CASING.
+    A diferença conceitual entre os métodos é apresentada na
+    Figura~\ref{fig:sing-casing}. Enquanto o SING fornece a estrutura de
+    vizinhança utilizada como base, o CASING acrescenta uma penalização
+    relacionada à orientação das normais.
 
 % =============================================================================
-\section{Resultados}
+    \section{Implementação}
 % =============================================================================
-\orientacao{Apresente resultados quantitativos e visuais. Toda tabela e figura deve ser
-citada no texto e responder a uma questão experimental. Evite imagens meramente decorativas.}
 
-A Tabela~\ref{tab:resultado} exemplifica uma comparação compacta.
+    A implementação foi desenvolvida em Python a partir da estrutura do projeto
+    SING. O código foi organizado de forma modular, mantendo separados os
+    componentes responsáveis pela entrada de dados, cálculo geométrico,
+    construção do grafo, análise topológica e visualização.
 
-\begin{table}[t]
-\caption{Exemplo de comparação entre baseline e proposta.}
-\label{tab:resultado}
-\centering
-\scriptsize
-\begin{tabular}{lrrr}
-\toprule
-Método & Métrica 1 & Métrica 2 & Tempo (ms) \\
-\midrule
-Baseline & 0,000 & 0,000 & 0,0 \\
-Proposta & 0,000 & 0,000 & 0,0 \\
-\bottomrule
-\end{tabular}
-\end{table}
+    O arquivo principal do pipeline é \texttt{casing\_main.py}. Ele realiza a
+    entrada ou geração da nuvem de pontos, garante a presença das normais quando
+    necessário, calcula a matriz de distâncias CASING, extrai as arestas do grafo,
+    identifica as componentes conexas e calcula o diagrama de persistência.
 
-A Figura~\ref{fig:comparacao} exemplifica uma figura de largura de uma coluna.
+    O arquivo \texttt{casing\_geometry.py} contém o cálculo da distância CASING.
+    A função utiliza as posições dos pontos, as normais e os parâmetros de
+    densidade, limiar de orientação e penalização.
 
-\begin{figure}[t]
-\centering
-\fbox{%
-  \begin{minipage}[c][2.6cm][c]{0.91\columnwidth}
-    \centering\scriptsize
-    \textbf{Substitua por uma figura real}\\[0.2em]
-    Use alta resolução ou formato vetorial.
-  \end{minipage}}
-\caption{Exemplo de comparação visual entre métodos ou configurações.}
-\label{fig:comparacao}
-\end{figure}
+    O arquivo \texttt{utils.py} contém funções auxiliares, incluindo a estimação
+    e orientação das normais e a aplicação de ruído gaussiano. Para o cubo
+    sintético utilizado nos experimentos, a função de geração fornece normais
+    analíticas para as faces. Dessa forma, no experimento principal do cubo,
+    as normais utilizadas pelo CASING não dependem de uma estimativa aproximada
+    a partir da nuvem.
 
-% Figura larga opcional:
-% \begin{figure*}[t]
-%   \centering
-%   \includegraphics[width=0.95\textwidth]{figuras/comparacao_larga.pdf}
-%   \caption{Figura ocupando as duas colunas.}
-%   \label{fig:duas_colunas}
-% \end{figure*}
+    A construção do grafo é realizada a partir da função de extração de arestas
+    do projeto base, enquanto as componentes conexas são obtidas com as
+    funcionalidades de grafos da biblioteca SciPy. A análise de homologia
+    persistente é realizada com GUDHI.
+
+    \subsection{Ambiente computacional}
+
+    Os experimentos foram executados em um computador local com Windows 11 Home
+    Single Language, utilizando um ambiente virtual Python.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Ambiente computacional utilizado nos experimentos.}
+        \label{tab:ambiente}
+        \footnotesize
+
+        \begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+            \toprule
+            \textbf{Item} & \textbf{Configuração} \\
+            \midrule
+            Sistema operacional & Windows 11 Home Single Language \\
+            Python & 3.14.10 \\
+            Ambiente & Ambiente virtual Python (.venv) \\
+            CPU & Intel Core i5-1135G7 (11ª geração, 2.40 GHz) \\
+            RAM & 7.73 GB de memória física reconhecida \\
+            GPU & Intel Iris Xe Graphics \\
+            Open3D & 0.20.0 \\
+            NumPy & 2.5.4 \\
+            SciPy & 1.18.1 \\
+            GUDHI & 3.13.0 \\
+            scikit-learn & 1.9.1 \\
+            Matplotlib & 3.11.2 \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+
+    \subsection{Parâmetros da implementação principal}
+
+    Os principais parâmetros utilizados nos experimentos estão apresentados
+    na Tabela~\ref{tab:parametros}.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Parâmetros utilizados na implementação principal.}
+        \label{tab:parametros}
+        \footnotesize
+        \setlength{\tabcolsep}{4.5pt}
+
+        \begin{tabularx}{\columnwidth}{@{}lc>{\raggedright\arraybackslash}X@{}}
+            \toprule
+            \textbf{Parâmetro} & \textbf{Valor} & \textbf{Descrição} \\
+            \midrule
+            $\epsilon$ & 2.1 & Limiar de conexão adotado após os testes \\
+            $\tau$ & 0.85 & Limiar do produto escalar das normais \\
+            $\lambda$ & 10.0 & Penalização de orientação \\
+            $\rho$ & 0.0 & Influência de densidade \\
+            $k$ & 15 & Vizinhos usados nas análises locais e na estimação de normais quando necessária \\
+            Pontos/face & 150 & Amostragem do cubo sintético \\
+            Pontos totais & 900 & Seis faces \\
+            Semente & 1335 & Controle das operações aleatórias \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+
+    O valor $\epsilon=2.1$ foi adotado após a investigação da conectividade
+    do cubo. A configuração inicial com $\epsilon=1.8$ produziu sete
+    componentes, sendo uma das faces dividida em uma componente principal
+    com 148 pontos e outra com dois pontos. A análise dos pontos responsáveis
+    pela fragmentação mostrou que o problema estava associado a uma região
+    localmente mais esparsa, sem evidência de conexões indevidas entre faces.
+
+    Ao aumentar $\epsilon$ para $2.1$, o cubo passou a produzir seis componentes,
+    uma para cada face, sem arestas entre faces. O valor $2.2$ também preservou
+    as seis componentes, mas não apresentou vantagem sobre $2.1$. Assim,
+    $2.1$ foi adotado como o menor valor testado que recuperou a conectividade
+    esperada do modelo.
+
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=\columnwidth]{images/figura2_normais}
+        \caption{Cubo sintético utilizado nos experimentos, com representação das normais das superfícies.}
+        \label{fig:normais}
+    \end{figure}
+
+    O modelo utilizado nos experimentos é apresentado na
+    Figura~\ref{fig:cubo-normais}. A visualização permite observar as seis faces
+    do cubo e as orientações das normais utilizadas no cálculo da penalização.
 
 % =============================================================================
-\section{Discussão}
+    \section{Metodologia Experimental}
 % =============================================================================
-\orientacao{Interprete os resultados. Discuta ganhos, perdas, falhas, compromissos,
-limitações, ameaças à validade e o que ainda precisaria ser testado antes de uma submissão.}
 
-Explique se os resultados sustentam a hipótese, em quais cenários a proposta funciona
-melhor ou pior e quais limitações impedem generalizações excessivas.
+    \subsection{Questão experimental}
+
+    A questão experimental principal foi:
+
+    \textit{A incorporação da orientação das normais ao critério de proximidade
+    permite ao CASING separar corretamente regiões geométricas distintas de uma
+    nuvem de pontos tridimensional sem produzir fragmentação excessiva das regiões
+    que deveriam permanecer conectadas?}
+
+    Além dessa questão, os experimentos posteriores investigaram se modificações
+    na penalização ou medidas geométricas locais derivadas de PCA poderiam produzir
+    ganhos adicionais em relação à configuração principal.
+
+    \subsection{Baseline e variantes}
+
+    O trabalho de referência e a estrutura de implementação do SING foram
+    utilizados como base para o desenvolvimento do CASING. O objetivo não foi
+    reproduzir uma nova comparação quantitativa completa entre SING e CASING em
+    todos os cenários, mas modificar o critério de proximidade do método de
+    referência para incorporar a informação de orientação das normais.
+
+    Para os experimentos do presente trabalho, a configuração principal do
+    CASING foi utilizada como referência experimental. As variantes foram
+    organizadas da seguinte forma:
+
+    \begin{itemize}
+        \item \textbf{CASING original}: penalização binária baseada no produto
+        escalar das normais;
+
+        \item \textbf{penalização sigmoide}: substituição da penalização binária
+        por uma transição contínua;
+
+        \item \textbf{PCA/Surface Variation}: modificação experimental da distância
+        utilizando a variação superficial local;
+
+        \item \textbf{$\lambda_3$}: incorporação experimental do terceiro autovalor;
+
+        \item \textbf{orientação do autovetor principal}: utilização de um
+        indicador de orientação derivado do primeiro autovetor da PCA.
+    \end{itemize}
+
+    As variantes foram avaliadas separadamente e não foram incorporadas à
+    implementação principal quando não apresentaram melhoria suficiente em
+    relação à configuração de referência.
+
+    \subsection{Modelo sintético}
+
+    O primeiro conjunto de testes foi realizado sobre um cubo sintético gerado
+    pelo próprio projeto. O modelo possui seis faces, com 150 pontos por face,
+    totalizando 900 pontos.
+
+    A escolha do cubo permite verificar diretamente dois comportamentos
+    importantes: a capacidade de manter conectados os pontos pertencentes à
+    mesma face e a capacidade de evitar conexões entre faces distintas. Como
+    as faces possuem orientações diferentes, o modelo também permite observar
+    o efeito da penalização baseada nas normais.
+
+    Os pontos do cubo são acompanhados por normais analíticas associadas às faces.
+    Assim, a avaliação da penalização de orientação não depende, nesse modelo,
+    de erros introduzidos pela estimação das normais.
+
+    \subsection{Protocolo experimental}
+
+    Os experimentos foram executados em ambiente Python com semente aleatória
+    fixada em $1335$. Para o cubo, foram utilizados 900 pontos, distribuídos
+    igualmente entre as seis faces.
+
+    A avaliação foi baseada principalmente em três critérios:
+
+    \begin{enumerate}
+        \item número de componentes conexas;
+        \item número de arestas mantidas pelo grafo;
+        \item quantidade de conexões entre pontos pertencentes a faces diferentes.
+    \end{enumerate}
+
+    Para o cubo ideal, o resultado esperado é obter seis componentes, uma
+    correspondente a cada face, com 150 pontos em cada componente e nenhuma
+    aresta conectando faces diferentes.
+
+    As configurações foram executadas individualmente com os parâmetros
+    registrados nas tabelas e nos arquivos experimentais correspondentes.
+    Os resultados apresentados representam as execuções realizadas durante
+    a investigação e não médias de múltiplas repetições.
+
+    \subsection{Avaliação da conectividade}
+
+    A conectividade foi avaliada por meio das componentes conexas do grafo
+    resultante. Para cada configuração foram registrados:
+
+    \begin{itemize}
+        \item número de arestas mantidas;
+        \item número de componentes conexas;
+        \item distribuição dos componentes por face;
+        \item quantidade de arestas conectando pontos de faces diferentes.
+    \end{itemize}
+
+    \subsection{Teste de robustez à fragmentação}
+
+    A configuração inicial utilizou $\epsilon=1.8$. Nesse caso foram mantidas
+    4402 arestas e identificadas sete componentes. A análise detalhada mostrou
+    que todas as arestas mantidas pertenciam à mesma face, ou seja, não foram
+    observadas conexões entre faces diferentes. O problema estava na fragmentação
+    de uma face, que apresentou componentes com 148 e dois pontos.
+
+    Foram então avaliados valores maiores de $\epsilon$. Com $\epsilon=2.1$,
+    foram obtidas 5867 arestas e seis componentes, cada uma contendo os 150
+    pontos de uma face. Não foram observadas arestas entre faces. Com
+    $\epsilon=2.2$, foram obtidas 6429 arestas e novamente seis componentes,
+    também sem conexões entre faces.
+
+    A escolha final foi $\epsilon=2.1$, por ser o menor valor testado que
+    recuperou a conectividade esperada sem introduzir conexões entre faces.
+
+    \subsection{Teste com ruído}
+
+    Para verificar a robustez da configuração escolhida, foi adicionada
+    perturbação gaussiana aos pontos do cubo. Com desvio padrão $0.01$ e
+    $\epsilon=2.1$, o grafo apresentou 6852 arestas e seis componentes,
+    sem conexões entre faces.
+
+    Esse teste indica que a configuração adotada mantém a separação das seis
+    faces sob uma pequena perturbação dos pontos. Entretanto, esse resultado
+    não deve ser generalizado para níveis maiores de ruído ou para outros
+    modelos sem experimentação adicional.
+
+    \subsection{Investigação de alternativas experimentais}
+
+    Após a estabilização da configuração principal, foram realizadas
+    investigações adicionais para verificar se modificações na penalização
+    ou informações geométricas locais poderiam melhorar o comportamento
+    do CASING.
+
+    Essas investigações foram mantidas em arquivos experimentais separados.
+    A decisão de não incorporar essas alternativas à implementação principal
+    foi baseada nos resultados quantitativos obtidos nos testes.
+
+    \subsubsection{Penalização sigmoide}
+
+    Foi testada uma função sigmoide para substituir a penalização binária
+    baseada no limiar $\tau$. A ideia era produzir uma transição gradual
+    entre penalizações próximas ao limiar de similaridade das normais.
+
+    Com $\epsilon=2.1$, $\tau=0.85$, $\lambda=10.0$ e largura de transição
+    $0.05$, a configuração sigmoide apresentou 3154 arestas e 12 componentes,
+    enquanto a penalização original apresentou 5909 arestas e seis componentes
+    na mesma configuração experimental.
+
+    Embora nenhuma das configurações tenha produzido conexões entre faces,
+    a penalização sigmoide reduziu significativamente a conectividade interna
+    e aumentou a fragmentação. Por esse motivo, a formulação sigmoide não
+    foi incorporada ao CASING principal.
+
+    \subsubsection{PCA e medidas geométricas locais}
+
+    Também foi investigada a utilização de PCA local com 15 vizinhos para
+    caracterizar a estrutura geométrica da vizinhança de cada ponto.
+
+    Foram analisados os autovalores $\lambda_1$, $\lambda_2$ e $\lambda_3$,
+    a Surface Variation, a anisotropia tradicional e um indicador baseado
+    na orientação do primeiro autovetor. Esse tipo de descrição por autovalores
+    é utilizado na literatura para representar propriedades locais da geometria
+    de nuvens de pontos \parencite{weinmann2015semantic}.
+
+    A anisotropia tradicional foi calculada por:
+
+    \begin{equation}
+        A =
+        \frac{\lambda_1-\lambda_2}{\lambda_1}.
+        \label{eq:anisotropia}
+    \end{equation}
+
+    A Surface Variation foi definida como:
+
+    \begin{equation}
+        SV =
+        \frac{\lambda_3}{\lambda_1+\lambda_2+\lambda_3}.
+        \label{eq:surface_variation}
+    \end{equation}
+
+    A análise mostrou que a anisotropia tradicional não apresentou relação
+    clara e progressiva com a proximidade das quinas. A Surface Variation,
+    por outro lado, apresentou maior sensibilidade às regiões próximas às
+    quinas.
+
+    Apesar disso, a incorporação da Surface Variation à distância do CASING
+    não produziu melhoria de segmentação no cubo limpo. Para valores moderados
+    do fator $\alpha$, as seis faces continuaram separadas, mas o número de
+    arestas diminuiu. Para valores mais elevados, ocorreu fragmentação.
+
+    Também foi testado o $\lambda_3$ diretamente na distância. A configuração
+    original apresentou 6011 arestas e seis componentes. Com $\lambda_3$ e
+    $\alpha=1$, foram obtidas 6008 arestas e seis componentes; com
+    $\alpha=2$, novamente 6008 arestas e seis componentes. Portanto, apesar
+    de $\lambda_3$ apresentar comportamento geométrico interessante próximo
+    às quinas, sua incorporação direta produziu efeito praticamente nulo
+    na conectividade do cubo.
+
+    Por fim, foi investigado um indicador baseado no alinhamento do primeiro
+    autovetor com os eixos cartesianos. Com $\alpha=1$, o CASING manteve seis
+    componentes, mas reduziu significativamente a quantidade de arestas. Com
+    $\alpha=2$, foram obtidas nove componentes, caracterizando fragmentação.
+
+    Com base nesses resultados, nenhuma dessas medidas de PCA foi incorporada
+    à implementação principal. Os experimentos permanecem registrados em
+    arquivos separados para documentar as alternativas investigadas e a
+    justificativa para sua não incorporação.
+
+    \subsection{Próxima avaliação experimental}
+
+    Os resultados atuais foram obtidos principalmente com o cubo sintético.
+    Essa escolha é adequada para verificar o comportamento básico da separação
+    entre faces, mas é insuficiente para concluir sobre a generalização do método.
+
+    Como continuidade, devem ser avaliados outros modelos sintéticos, incluindo
+    objetos com superfícies curvas, regiões de transição geométrica, diferentes
+    densidades de amostragem e níveis de ruído. Também será importante avaliar
+    nuvens de pontos mais próximas de situações reais.
+
+    O objetivo dessa próxima avaliação é verificar se as medidas experimentais
+    de PCA que não apresentaram ganho no cubo continuam sem utilidade em outras
+    geometrias ou se podem apresentar comportamento favorável em cenários nos
+    quais a estrutura local seja mais complexa.
 
 % =============================================================================
-\section{Conclusão}
+    \section{Resultados}
 % =============================================================================
-\orientacao{Retome o problema, sintetize a contribuição e os resultados mais importantes.
-Não introduza novos experimentos. Indique trabalhos futuros concretos.}
 
-A conclusão deve responder diretamente ao que foi proposto na Introdução.
+    \subsection{Configuração principal no cubo}
+
+    A configuração de referência do CASING utiliza 900 pontos, 150 por face,
+    $\tau=0.85$, $\lambda=10.0$, $\rho=0.0$ e $\epsilon=2.1$.
+
+    A Tabela~\ref{tab:epsilon} resume a investigação do limiar $\epsilon$.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Efeito do parâmetro $\epsilon$ na conectividade do cubo.}
+        \label{tab:epsilon}
+        \footnotesize
+
+        \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}cccc@{}}
+            \toprule
+            $\boldsymbol{\epsilon}$ & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
+            \midrule
+            1.8 & 4402 & 7 & 0 \\
+            2.1 & 5867 & 6 & 0 \\
+            2.2 & 6429 & 6 & 0 \\
+            \bottomrule
+        \end{tabular*}
+    \end{table}
+
+    Com $\epsilon=1.8$, o cubo apresentou sete componentes. A análise por face
+    identificou uma fragmentação em uma das faces, com componentes de 148 e
+    dois pontos. Como não foram observadas conexões entre faces, o problema
+    foi interpretado como falta de conectividade interna e não como falha
+    de separação geométrica.
+
+    Com $\epsilon=2.1$, cada uma das seis faces passou a formar uma única
+    componente com 150 pontos. O aumento para $\epsilon=2.2$ não alterou
+    esse número de componentes, mas adicionou mais arestas. Dessa forma,
+    $\epsilon=2.1$ foi escolhido como configuração de referência.
+
+    \subsection{Robustez ao ruído}
+
+    A Tabela~\ref{tab:ruido} apresenta o resultado do teste com ruído gaussiano
+    de desvio padrão $0.01$.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Resultado do CASING com ruído gaussiano de desvio padrão $0.01$.}
+        \label{tab:ruido}
+        \footnotesize
+
+        \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}cccc@{}}
+            \toprule
+            \textbf{Ruído} & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
+            \midrule
+            0.00 & 5867 & 6 & 0 \\
+            0.01 & 6852 & 6 & 0 \\
+            \bottomrule
+        \end{tabular*}
+    \end{table}
+
+    O ruído aumentou o número de arestas mantidas, mas não provocou aumento
+    no número de componentes nem conexões entre faces. Assim, dentro dessa
+    condição específica, a configuração manteve a segmentação esperada.
+
+    \subsection{Comparação da penalização}
+
+    A Tabela~\ref{tab:penalizacao} resume o experimento com a penalização
+    sigmoide.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Comparação entre a penalização original e a formulação sigmoide.}
+        \label{tab:penalizacao}
+        \footnotesize
+
+        \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}
+            \toprule
+            \textbf{Configuração} & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
+            \midrule
+            Original & 5909 & 6 & 0 \\
+            Sigmoide & 3154 & 12 & 0 \\
+            \bottomrule
+        \end{tabular*}
+    \end{table}
+
+    A formulação sigmoide manteve a separação entre faces, mas reduziu
+    consideravelmente a conectividade interna. O número de componentes
+    passou de seis para doze. Dessa forma, a alteração não apresentou
+    vantagem em relação à penalização original e foi mantida apenas como
+    experimento.
+
+    \subsection{PCA e medidas geométricas locais}
+
+    A análise de PCA mostrou que diferentes medidas possuem comportamentos
+    distintos. A Surface Variation apresentou maior sensibilidade à
+    proximidade das quinas do cubo, enquanto a anisotropia tradicional
+    não apresentou uma tendência igualmente clara.
+
+    A incorporação de $\lambda_3$ diretamente à distância, entretanto,
+    produziu alterações mínimas na conectividade. A Tabela~\ref{tab:lambda3}
+    apresenta esse resultado.
+
+    \begin{table}[ht]
+        \centering
+        \caption{Teste de incorporação de $\lambda_3$ à distância CASING.}
+        \label{tab:lambda3}
+        \footnotesize
+
+        \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}
+            \toprule
+            \textbf{Configuração} & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
+            \midrule
+            CASING original & 6011 & 6 & 0 \\
+            $\lambda_3$, $\alpha=1$ & 6008 & 6 & 0 \\
+            $\lambda_3$, $\alpha=2$ & 6008 & 6 & 0 \\
+            \bottomrule
+        \end{tabular*}
+    \end{table}
+
+    O indicador de orientação do autovetor principal apresentou comportamento
+    semelhante em relação à ausência de ganho. Com $\alpha=1$, foram obtidas
+    5171 arestas e seis componentes. Com $\alpha=2$, o número de componentes
+    aumentou para nove. Isso indica que o aumento da influência do indicador
+    pode comprometer a conectividade das superfícies.
+
+    \subsection{Síntese dos resultados}
+
+    Os resultados obtidos até o momento podem ser sintetizados em três
+    observações principais. Primeiro, o CASING principal conseguiu recuperar
+    as seis faces do cubo com $\epsilon=2.1$, sem produzir conexões entre
+    faces nos testes realizados. Segundo, a configuração manteve esse
+    comportamento sob o nível de ruído gaussiano testado. Terceiro, as
+    alternativas experimentais avaliadas posteriormente não apresentaram
+    ganho suficiente para justificar alterações na implementação principal.
+
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=\columnwidth]{images/figura3_segmentacao_cubo}
+        \caption{Resultado da segmentação do cubo sintético pelo CASING.}
+        \label{fig:segmentacao-cubo}
+    \end{figure}
+
+    O resultado visual da segmentação é apresentado na
+    Figura~\ref{fig:segmentacao-cubo}, permitindo complementar a análise
+    quantitativa apresentada nas tabelas.
+
+% =============================================================================
+    \section{Discussão}
+% =============================================================================
+
+    Os resultados obtidos no cubo sintético fornecem evidência inicial de que
+    a penalização baseada na orientação das normais pode ser utilizada para
+    preservar a separação entre faces com orientações distintas. O fato de
+    $\epsilon=2.1$ produzir seis componentes, sem conexões entre faces, é
+    particularmente relevante porque demonstra simultaneamente conectividade
+    interna e separação entre superfícies no modelo avaliado.
+
+    Entretanto, o resultado com $\epsilon=1.8$ mostra que a escolha do limiar
+    é importante. A configuração inicial produziu uma face fragmentada, mesmo
+    sem produzir conexões indevidas entre faces. A investigação permitiu
+    identificar que o principal problema era a conectividade local de uma região
+    esparsa. O aumento controlado do limiar resolveu a fragmentação sem introduzir
+    conexões entre faces no cubo.
+
+    O teste com ruído de desvio padrão $0.01$ também apresentou seis
+    componentes e nenhuma conexão entre faces. Isso constitui uma indicação
+    positiva de robustez a uma pequena perturbação dos pontos, mas não permite
+    afirmar robustez geral a ruído. Níveis maiores de ruído e outras formas
+    de perturbação ainda precisam ser avaliados sistematicamente.
+
+    As investigações de penalização sigmoide e de PCA tiveram papel diferente.
+    Elas foram utilizadas para verificar se seria possível melhorar a formulação
+    do CASING sem alterar indiscriminadamente a estrutura do método. A penalização
+    sigmoide mostrou que uma transição mais suave não necessariamente produz
+    melhor conectividade. Embora tenha preservado a separação entre faces,
+    a redução de arestas foi acompanhada por fragmentação das superfícies.
+
+    Os testes de PCA mostraram que algumas medidas podem ser sensíveis a
+    características geométricas específicas. A Surface Variation e o $\lambda_3$,
+    por exemplo, apresentaram comportamento associado às quinas. Contudo,
+    essa sensibilidade não foi suficiente para produzir melhoria na segmentação
+    quando incorporada diretamente ao CASING. Esse resultado é importante
+    porque evita adicionar uma medida geométrica ao método apenas por ela
+    apresentar correlação visual com determinada característica do modelo.
+
+    O indicador de orientação do autovetor principal apresentou uma limitação
+    semelhante. A utilização de uma influência moderada manteve as seis faces,
+    mas reduziu substancialmente a quantidade de arestas, enquanto uma influência
+    maior produziu fragmentação. Portanto, os resultados atuais não justificam
+    sua inclusão na implementação principal.
+
+    Uma limitação importante da avaliação é o número reduzido de geometrias
+    testadas. O cubo possui uma estrutura extremamente regular, com seis
+    superfícies planas e normais analíticas. Esse cenário é útil para validar
+    o comportamento básico da penalização, mas não representa a variedade
+    de situações encontradas em nuvens de pontos reais.
+
+    Outra limitação está relacionada à estimação das normais. Embora o cubo
+    utilizado nos testes principais possua normais analíticas, aplicações reais
+    dependem de estimativas obtidas a partir da vizinhança dos pontos. Erros
+    nessa estimação podem alterar diretamente o produto escalar utilizado
+    pela penalização. Além disso, trabalhos sobre análise geométrica de nuvens
+    de pontos mostram que ruído, descontinuidades e mudanças locais de orientação
+    podem representar desafios para a identificação de características
+    geométricas \parencite{hackel2016contour}.
+
+    Também é importante destacar que os experimentos de PCA não devem ser
+    interpretados como componentes da versão final do CASING. Eles foram
+    realizados como investigações exploratórias para verificar se medidas
+    geométricas locais poderiam contribuir para o método. Como não houve
+    evidência suficiente de melhoria no cenário avaliado, essas modificações
+    foram descartadas para a implementação principal e mantidas apenas nos
+    arquivos experimentais para registrar o processo de investigação.
+
+    Assim, os resultados devem ser interpretados como evidência preliminar.
+    A próxima fase da investigação deve ampliar a variedade dos modelos,
+    incluindo superfícies curvas, diferentes densidades de amostragem, níveis
+    maiores de ruído e situações com transições geométricas mais complexas.
+    Essa ampliação também permitirá verificar se as medidas de PCA que não
+    apresentaram ganho no cubo podem ser úteis em outros cenários.
+
+% =============================================================================
+    \section{Conclusão}
+% =============================================================================
+
+    Este trabalho apresentou a implementação do CASING como uma extensão do
+    SING para segmentação de nuvens de pontos tridimensionais. A principal
+    modificação consiste na incorporação de uma penalização baseada na
+    orientação das normais ao critério de distância utilizado na construção
+    do grafo de vizinhança.
+
+    A avaliação inicial foi realizada sobre um cubo sintético com 900 pontos,
+    distribuídos em seis faces. A configuração inicial com $\epsilon=1.8$
+    produziu sete componentes devido à fragmentação de uma das faces. Após
+    a análise da conectividade, o valor $\epsilon=2.1$ foi adotado por
+    produzir seis componentes, uma por face, sem conexões entre faces.
+    Essa configuração também preservou as seis componentes no teste com
+    ruído gaussiano de desvio padrão $0.01$.
+
+    Além da configuração principal, foram investigadas alternativas para a
+    penalização e para a incorporação de informações geométricas locais.
+    A penalização sigmoide aumentou a fragmentação e, por isso, não foi
+    incorporada. A análise por PCA mostrou que Surface Variation e $\lambda_3$
+    possuem comportamento geométrico interessante em determinadas regiões,
+    mas sua incorporação direta não apresentou ganho de segmentação no cubo.
+    A orientação do autovetor principal também não apresentou vantagem
+    suficiente e chegou a provocar fragmentação com influência maior.
+
+    Dessa forma, a implementação principal do CASING permanece baseada na
+    penalização original por orientação das normais. As alternativas
+    investigadas permanecem documentadas nos respectivos arquivos experimentais,
+    servindo como registro das hipóteses testadas e das evidências utilizadas
+    para decidir pela sua não incorporação.
+
+    Como continuidade, é necessário ampliar a avaliação para outras geometrias,
+    incluindo superfícies curvas, diferentes densidades de amostragem,
+    maiores níveis de ruído e nuvens de pontos mais próximas de dados reais.
+    Também será importante avaliar de forma mais sistemática a influência da
+    estimação das normais e verificar se alguma das medidas de PCA pode
+    apresentar utilidade em cenários nos quais o cubo não seja representativo.
 
 % =============================================================================
 % REFERÊNCIAS
 % =============================================================================
-\balance
-\printbibliography[title={Referências}]
 
+    \balance
+    \printbibliography[title={Referências}]
 
 \end{document}
-
-
-
-
-
-
-
-
-
-
-
-
-
