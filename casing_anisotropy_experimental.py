@@ -1,17 +1,25 @@
+import random
 import numpy as np
-import open3d as o3d
-from scipy.spatial import cKDTree
-from scipy.sparse.csgraph import connected_components
 
 from input import generateCubePointCloud
 from casing_geometry import computeCASINGDistances
-from main import extractSINGEdges
+from experimental_utils import (
+    apply_pairwise_feature_modulation,
+    compute_local_pca,
+    compute_surface_variation,
+    count_cross_face_edges,
+    evaluate_casing_graph,
+    print_components_per_face,
+    print_distribution_statistics,
+    print_metric_by_face,
+)
 
 
 # ======================================================================
 # CONFIGURAÇÃO
 # ======================================================================
 
+SEED = 1335
 POINTS_PER_FACE = 150
 K_NEIGHBORS = 15
 
@@ -25,331 +33,102 @@ ALPHA_VALUES = [1.0, 2.0]
 
 
 # ======================================================================
-# PCA LOCAL
+# PCA LOCAL E MEDIDAS GEOMÉTRICAS
 # ======================================================================
 
-def computeLocalPCA(
-    points,
-    k_neighbors=15
-):
-    """
-    Calcula a PCA local para cada ponto.
-
-    Retorna:
-
-        eigenvalues:
-            lambda_1, lambda_2, lambda_3
-
-        eigenvectors:
-            autovetores associados às três
-            direções principais.
-    """
-
-    n_points = len(points)
-
-    tree = cKDTree(points)
-
-    eigenvalues = np.zeros(
-        (n_points, 3)
-    )
-
-    eigenvectors = np.zeros(
-        (n_points, 3, 3)
-    )
-
-    for i in range(n_points):
-
-        _, indices = tree.query(
-            points[i],
-            k=k_neighbors + 1
-        )
-
-        indices = indices[
-            1:
-        ]
-
-        neighborhood = points[
-            indices
-        ]
-
-        centered = (
-            neighborhood
-            -
-            np.mean(
-                neighborhood,
-                axis=0
-            )
-        )
-
-        covariance = np.cov(
-            centered,
-            rowvar=False
-        )
-
-        values, vectors = np.linalg.eigh(
-            covariance
-        )
-
-        order = np.argsort(
-            values
-        )[::-1]
-
-        values = values[
-            order
-        ]
-
-        vectors = vectors[
-            :, order
-        ]
-
-        eigenvalues[i] = values
-        eigenvectors[i] = vectors
-
-    return (
-        eigenvalues,
-        eigenvectors
-    )
+def computeLocalPCA(points, k_neighbors=15):
+    """Calcula a PCA local (autovalores e autovetores) via experimental_utils."""
+    return compute_local_pca(points, k_neighbors=k_neighbors)
 
 
-# ======================================================================
-# ESTATÍSTICAS
-# ======================================================================
-
-def printStatistics(
-    values,
-    name
-):
-    print("\n" + "=" * 60)
-    print(name)
-    print("=" * 60)
-
-    print(
-        f"-> Mínimo:  "
-        f"{np.min(values):.6f}"
-    )
-
-    print(
-        f"-> Máximo:  "
-        f"{np.max(values):.6f}"
-    )
-
-    print(
-        f"-> Média:   "
-        f"{np.mean(values):.6f}"
-    )
-
-    print(
-        f"-> Mediana: "
-        f"{np.median(values):.6f}"
-    )
-
-    print(
-        f"-> P25:     "
-        f"{np.percentile(values, 25):.6f}"
-    )
-
-    print(
-        f"-> P75:     "
-        f"{np.percentile(values, 75):.6f}"
-    )
-
-    print(
-        f"-> P90:     "
-        f"{np.percentile(values, 90):.6f}"
-    )
-
-    print(
-        f"-> P95:     "
-        f"{np.percentile(values, 95):.6f}"
-    )
+def printStatistics(values, name):
+    """Exibe estatísticas descritivas de um vetor de métricas."""
+    print_distribution_statistics(values, name)
 
 
-# ======================================================================
-# SURFACE VARIATION
-# ======================================================================
-
-def computeSurfaceVariation(
-    eigenvalues
-):
-    total = np.sum(
-        eigenvalues,
-        axis=1
-    )
-
-    surface_variation = (
-        eigenvalues[:, 2]
-        /
-        total
-    )
-
-    return surface_variation
+def computeSurfaceVariation(eigenvalues):
+    """Calcula a Surface Variation com proteção contra divisão por zero."""
+    return compute_surface_variation(eigenvalues)
 
 
-# ======================================================================
-# ANISOTROPIA
-# ======================================================================
-
-def computeAnisotropy(
-    eigenvalues
-):
+def computeAnisotropy(eigenvalues):
+    """Calcula a anisotropia tradicional (lambda_1 - lambda_2) / lambda_1."""
     lambda_1 = eigenvalues[:, 0]
     lambda_2 = eigenvalues[:, 1]
+    return np.divide(
+        lambda_1 - lambda_2,
+        lambda_1,
+        out=np.zeros(len(eigenvalues), dtype=float),
+        where=lambda_1 > 1e-12
+    )
 
-    anisotropy = (
-        lambda_1 -
-        lambda_2
-    ) / lambda_1
 
-    return anisotropy
-
-
-# ======================================================================
-# INDICADOR DE ORIENTAÇÃO
-# ======================================================================
-
-def computeOrientationIndicator(
-    eigenvectors
-):
+def computeOrientationIndicator(eigenvectors):
     """
-    Mede o desvio do primeiro autovetor
-    em relação ao eixo cartesiano mais próximo.
+    Mede o desvio do primeiro autovetor em relação ao eixo cartesiano mais próximo.
 
-    Valor próximo de 0:
-        forte alinhamento.
-
-    Valor maior:
-        maior desvio da orientação
-        principal local.
+    Valor próximo de 0: forte alinhamento.
+    Valor maior: maior desvio da orientação principal local.
     """
-
-    principal_vectors = (
-        eigenvectors[:, :, 0]
-    )
-
-    absolute_vectors = np.abs(
-        principal_vectors
-    )
-
-    maximum_alignment = np.max(
-        absolute_vectors,
-        axis=1
-    )
-
-    orientation_indicator = (
-        1.0 -
-        maximum_alignment
-    )
-
-    return orientation_indicator
+    principal_vectors = eigenvectors[:, :, 0]
+    maximum_alignment = np.max(np.abs(principal_vectors), axis=1)
+    return 1.0 - maximum_alignment
 
 
 # ======================================================================
-# DISTÂNCIA ATÉ A QUINA
+# DISTÂNCIA ATÉ A QUINA (12 ARESTAS DE 90° DO CUBO [0, 1]^3)
 # ======================================================================
 
-def computeDistanceToNearestCorner(
-    points
-):
-    corners = np.array([
-        [0, 0, 0],
-        [0, 0, 1],
-        [0, 1, 0],
-        [0, 1, 1],
-        [1, 0, 0],
-        [1, 0, 1],
-        [1, 1, 0],
-        [1, 1, 1]
+def computeDistanceToNearestCorner(points):
+    """
+    Calcula a distância euclidiana de cada ponto até a aresta (quina de 90°)
+    mais próxima entre as 12 arestas do cubo unitário [0, 1]^3.
+    """
+    edges = np.array([
+        # 4 arestas paralelas ao eixo X
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
+        [[0.0, 0.0, 1.0], [1.0, 0.0, 1.0]],
+        [[0.0, 1.0, 0.0], [1.0, 1.0, 0.0]],
+        [[0.0, 1.0, 1.0], [1.0, 1.0, 1.0]],
+        # 4 arestas paralelas ao eixo Y
+        [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0.0, 0.0, 1.0], [0.0, 1.0, 1.0]],
+        [[1.0, 0.0, 0.0], [1.0, 1.0, 0.0]],
+        [[1.0, 0.0, 1.0], [1.0, 1.0, 1.0]],
+        # 4 arestas paralelas ao eixo Z
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+        [[0.0, 1.0, 0.0], [0.0, 1.0, 1.0]],
+        [[1.0, 0.0, 0.0], [1.0, 0.0, 1.0]],
+        [[1.0, 1.0, 0.0], [1.0, 1.0, 1.0]],
     ])
 
-    distances = np.zeros(
-        len(points)
-    )
+    a = edges[:, 0, :]
+    ab = edges[:, 1, :] - a
+    ab_sq = np.sum(ab * ab, axis=1)
 
+    distances = np.zeros(len(points))
     for i, point in enumerate(points):
-
-        distances[i] = np.min(
-            np.linalg.norm(
-                corners - point,
-                axis=1
-            )
-        )
+        ap = point - a
+        t = np.clip(np.sum(ap * ab, axis=1) / ab_sq, 0.0, 1.0)
+        proj = a + t[:, np.newaxis] * ab
+        distances[i] = np.min(np.linalg.norm(point - proj, axis=1))
 
     return distances
 
 
 # ======================================================================
-# ANÁLISE POR FACE
+# ANÁLISES EXPLORATÓRIAS
 # ======================================================================
 
-def analyzeByFace(
-    values,
-    name
-):
+def analyzeByFace(values, name):
+    """Exibe estatísticas por face do cubo sintético."""
+    print_metric_by_face(values, f"ANÁLISE POR FACE — {name}", points_per_face=POINTS_PER_FACE)
+
+
+def analyzeByCornerDistance(values, corner_distances, name):
+    """Agrupa uma métrica por faixas de distância à aresta mais próxima."""
     print("\n" + "=" * 60)
-    print(
-        f"ANÁLISE POR FACE — {name}"
-    )
-    print("=" * 60)
-
-    for face in range(6):
-
-        start = (
-            face *
-            POINTS_PER_FACE
-        )
-
-        end = (
-            start +
-            POINTS_PER_FACE
-        )
-
-        face_values = values[
-            start:end
-        ]
-
-        print(
-            f"\nFace {face}:"
-        )
-
-        print(
-            f"-> Pontos:   "
-            f"{len(face_values)}"
-        )
-
-        print(
-            f"-> Mínimo:   "
-            f"{np.min(face_values):.6f}"
-        )
-
-        print(
-            f"-> Máximo:   "
-            f"{np.max(face_values):.6f}"
-        )
-
-        print(
-            f"-> Média:    "
-            f"{np.mean(face_values):.6f}"
-        )
-
-        print(
-            f"-> Mediana:  "
-            f"{np.median(face_values):.6f}"
-        )
-
-
-# ======================================================================
-# ANÁLISE POR DISTÂNCIA À QUINA
-# ======================================================================
-
-def analyzeByCornerDistance(
-    values,
-    corner_distances,
-    name
-):
-    print("\n" + "=" * 60)
-    print(
-        f"ANÁLISE — {name} POR DISTÂNCIA À QUINA"
-    )
+    print(f"ANÁLISE — {name} POR DISTÂNCIA À QUINA")
     print("=" * 60)
 
     bins = [
@@ -357,51 +136,26 @@ def analyzeByCornerDistance(
         (0.05, 0.10),
         (0.10, 0.20),
         (0.20, 0.30),
-        (0.30, np.inf)
+        (0.30, np.inf),
     ]
 
     for lower, upper in bins:
-
-        mask = (
-            (corner_distances >= lower)
-            &
-            (corner_distances < upper)
-        )
-
-        count = np.sum(
-            mask
-        )
-
+        mask = (corner_distances >= lower) & (corner_distances < upper)
+        count = int(np.sum(mask))
         if count == 0:
             continue
-
-        selected = values[
-            mask
-        ]
-
+        selected = values[mask]
         print(
-            f"{lower:.2f} - "
-            f"{upper:.2f}: "
-            f"{count:4d} pontos | "
-            f"{name.lower()} média = "
-            f"{np.mean(selected):.6f} | "
-            f"mediana = "
-            f"{np.median(selected):.6f}"
+            f"{lower:.2f} - {upper:.2f}: {count:4d} pontos | "
+            f"{name.lower()} média = {np.mean(selected):.6f} | "
+            f"mediana = {np.median(selected):.6f}"
         )
 
 
-# ======================================================================
-# ANÁLISE DOS AUTOVALORES POR DISTÂNCIA À QUINA
-# ======================================================================
-
-def analyzeEigenvaluesByCornerDistance(
-    eigenvalues,
-    corner_distances
-):
+def analyzeEigenvaluesByCornerDistance(eigenvalues, corner_distances):
+    """Agrupa os autovalores da PCA por faixas de distância à aresta mais próxima."""
     print("\n" + "=" * 60)
-    print(
-        "AUTOVALORES POR DISTÂNCIA À QUINA"
-    )
+    print("AUTOVALORES POR DISTÂNCIA À QUINA")
     print("=" * 60)
 
     bins = [
@@ -409,246 +163,76 @@ def analyzeEigenvaluesByCornerDistance(
         (0.05, 0.10),
         (0.10, 0.20),
         (0.20, 0.30),
-        (0.30, np.inf)
+        (0.30, np.inf),
     ]
 
-    print(
-        "\nFaixa de distância | Pontos | "
-        "lambda_1 | lambda_2 | lambda_3"
-    )
-
-    print(
-        "------------------------------------------------------------"
-    )
+    print("\nFaixa de distância | Pontos | lambda_1 | lambda_2 | lambda_3")
+    print("-" * 60)
 
     for lower, upper in bins:
-
-        mask = (
-            (corner_distances >= lower)
-            &
-            (corner_distances < upper)
-        )
-
-        count = np.sum(
-            mask
-        )
-
+        mask = (corner_distances >= lower) & (corner_distances < upper)
+        count = int(np.sum(mask))
         if count == 0:
             continue
-
-        values = eigenvalues[
-            mask
-        ]
-
-        lambda_1 = values[:, 0]
-        lambda_2 = values[:, 1]
-        lambda_3 = values[:, 2]
-
+        vals = eigenvalues[mask]
+        l1, l2, l3 = vals[:, 0], vals[:, 1], vals[:, 2]
         print(
-            f"{lower:.2f} - "
-            f"{upper:.2f}: "
-            f"{count:6d} | "
-            f"{np.mean(lambda_1):.6f} | "
-            f"{np.mean(lambda_2):.6f} | "
-            f"{np.mean(lambda_3):.6f}"
+            f"{lower:.2f} - {upper:.2f}: {count:6d} | "
+            f"{np.mean(l1):.6f} | {np.mean(l2):.6f} | {np.mean(l3):.6f}"
         )
-
         print(
-            f"                   "
-            f"mediana:           "
-            f"{np.median(lambda_1):.6f} | "
-            f"{np.median(lambda_2):.6f} | "
-            f"{np.median(lambda_3):.6f}"
+            f"                   mediana:           "
+            f"{np.median(l1):.6f} | {np.median(l2):.6f} | {np.median(l3):.6f}"
         )
 
 
-# ======================================================================
-# PONTOS EXTREMOS
-# ======================================================================
-
-def analyzeExtremePoints(
-    points,
-    values,
-    corner_distances,
-    name
-):
+def analyzeExtremePoints(points, values, corner_distances, name):
+    """Lista os 10 pontos com maior valor para a métrica especificada."""
     print("\n" + "=" * 60)
-    print(
-        f"PONTOS COM MAIOR {name.upper()}"
-    )
+    print(f"PONTOS COM MAIOR {name.upper()}")
     print("=" * 60)
 
-    indices = np.argsort(
-        values
-    )[::-1]
-
-    for rank, index in enumerate(
-        indices[:10],
-        start=1
-    ):
-
+    indices = np.argsort(values)[::-1]
+    for rank, index in enumerate(indices[:10], start=1):
         print(
-            f"#{rank:02d} -> "
-            f"ponto = {index} | "
-            f"{name.lower()} = "
-            f"{values[index]:.6f} | "
-            f"distância até quina = "
-            f"{corner_distances[index]:.6f} | "
-            f"ponto = "
-            f"{points[index]}"
+            f"#{rank:02d} -> ponto = {index} | "
+            f"{name.lower()} = {values[index]:.6f} | "
+            f"distância até quina = {corner_distances[index]:.6f} | "
+            f"ponto = {points[index]}"
         )
 
 
 # ======================================================================
-# DISTÂNCIA CASING + LAMBDA_3
+# DISTÂNCIAS MODIFICADAS (LAMBDA_3 E ORIENTAÇÃO)
 # ======================================================================
 
-def computeLambda3Distance(
-    points,
-    normals,
-    eigenvalues,
-    alpha=1.0
-):
-    """
-    Testa lambda_3 diretamente na distância CASING.
-
-    Fórmula:
-
-        d'ij =
-        dij *
-        (1 + alpha *
-        (lambda_3_i + lambda_3_j) / 2)
-    """
-
-    original_dist_mat, lower_tri = (
-        computeCASINGDistances(
-            points,
-            normals,
-            density=DENSITY,
-            threshold=THRESHOLD,
-            penalty_val=PENALTY_VAL
-        )
+def computeLambda3Distance(points, normals, eigenvalues, alpha=1.0, original_dist_mat=None):
+    """Testa lambda_3 diretamente na distância CASING: d'ij = dij * (1 + alpha * (l3_i + l3_j) / 2)."""
+    return apply_pairwise_feature_modulation(
+        points,
+        normals,
+        eigenvalues[:, 2],
+        alpha=alpha,
+        original_dist_mat=original_dist_mat,
+        density=DENSITY,
+        threshold=THRESHOLD,
+        penalty_val=PENALTY_VAL,
     )
 
-    lambda_3 = eigenvalues[:, 2]
-
-    modified_dist_mat = (
-        original_dist_mat.copy()
-    )
-
-    n_points = len(
-        points
-    )
-
-    for i in range(
-        n_points
-    ):
-
-        for j in range(
-            i + 1,
-            n_points
-        ):
-
-            lambda3_pair = (
-                lambda_3[i]
-                +
-                lambda_3[j]
-            ) / 2.0
-
-            factor = (
-                1.0 +
-                alpha *
-                lambda3_pair
-            )
-
-            modified_dist_mat[i, j] *= (
-                factor
-            )
-
-            modified_dist_mat[j, i] *= (
-                factor
-            )
-
-    return (
-        original_dist_mat,
-        modified_dist_mat,
-        lower_tri
-    )
-
-
-# ======================================================================
-# DISTÂNCIA CASING + ORIENTAÇÃO
-# ======================================================================
 
 def computeOrientationDistance(
-    points,
-    normals,
-    orientation_indicator,
-    alpha=1.0
+    points, normals, orientation_indicator, alpha=1.0, original_dist_mat=None
 ):
-    """
-    Testa o indicador de orientação
-    diretamente na distância CASING.
-
-    Fórmula:
-
-        d'ij =
-        dij *
-        (1 + alpha *
-        (oi + oj) / 2)
-    """
-
-    original_dist_mat, lower_tri = (
-        computeCASINGDistances(
-            points,
-            normals,
-            density=DENSITY,
-            threshold=THRESHOLD,
-            penalty_val=PENALTY_VAL
-        )
-    )
-
-    modified_dist_mat = (
-        original_dist_mat.copy()
-    )
-
-    n_points = len(
-        points
-    )
-
-    for i in range(
-        n_points
-    ):
-
-        for j in range(
-            i + 1,
-            n_points
-        ):
-
-            orientation_pair = (
-                orientation_indicator[i]
-                +
-                orientation_indicator[j]
-            ) / 2.0
-
-            factor = (
-                1.0 +
-                alpha *
-                orientation_pair
-            )
-
-            modified_dist_mat[i, j] *= (
-                factor
-            )
-
-            modified_dist_mat[j, i] *= (
-                factor
-            )
-
-    return (
-        original_dist_mat,
-        modified_dist_mat,
-        lower_tri
+    """Testa o indicador de orientação na distância CASING: d'ij = dij * (1 + alpha * (oi + oj) / 2)."""
+    return apply_pairwise_feature_modulation(
+        points,
+        normals,
+        orientation_indicator,
+        alpha=alpha,
+        original_dist_mat=original_dist_mat,
+        density=DENSITY,
+        threshold=THRESHOLD,
+        penalty_val=PENALTY_VAL,
     )
 
 
@@ -656,110 +240,21 @@ def computeOrientationDistance(
 # ANÁLISE DE CONECTIVIDADE
 # ======================================================================
 
-def analyzeCasingDistance(
-    dist_mat,
-    name,
-    epsilon=2.1
-):
-    edges, adj_mat = extractSINGEdges(
-        dist_mat,
-        epsilon=epsilon
-    )
-
-    n_components, labels = (
-        connected_components(
-            csgraph=adj_mat,
-            directed=False,
-            return_labels=True
-        )
-    )
-
-    cross_face = 0
-
-    for edge in edges:
-
-        i, j = edge
-
-        face_i = (
-            i //
-            POINTS_PER_FACE
-        )
-
-        face_j = (
-            j //
-            POINTS_PER_FACE
-        )
-
-        if face_i != face_j:
-
-            cross_face += 1
+def analyzeCasingDistance(dist_mat, name, epsilon=2.1):
+    """Avalia arestas mantidas, componentes conexas, arestas entre faces e componentes por face."""
+    edges, _, n_components, labels = evaluate_casing_graph(dist_mat, epsilon=epsilon)
+    _, cross_face = count_cross_face_edges(edges, points_per_face=POINTS_PER_FACE)
 
     print("\n" + "=" * 60)
-    print(
-        f"ANÁLISE — {name}"
-    )
+    print(f"ANÁLISE — {name}")
     print("=" * 60)
+    print(f"-> Epsilon: {epsilon}")
+    print(f"-> Arestas mantidas: {len(edges)}")
+    print(f"-> Componentes: {n_components}")
+    print(f"-> Arestas entre faces: {cross_face}")
+    print_components_per_face(labels, points_per_face=POINTS_PER_FACE)
 
-    print(
-        f"-> Epsilon: "
-        f"{epsilon}"
-    )
-
-    print(
-        f"-> Arestas mantidas: "
-        f"{len(edges)}"
-    )
-
-    print(
-        f"-> Componentes: "
-        f"{n_components}"
-    )
-
-    print(
-        f"-> Arestas entre faces: "
-        f"{cross_face}"
-    )
-
-    print(
-        "\nComponentes por face:"
-    )
-
-    for face in range(6):
-
-        start = (
-            face *
-            POINTS_PER_FACE
-        )
-
-        end = (
-            start +
-            POINTS_PER_FACE
-        )
-
-        face_labels = labels[
-            start:end
-        ]
-
-        _, counts = np.unique(
-            face_labels,
-            return_counts=True
-        )
-
-        sizes = sorted(
-            counts,
-            reverse=True
-        )
-
-        print(
-            f"Face {face}: "
-            f"{sizes}"
-        )
-
-    return (
-        edges,
-        n_components,
-        cross_face
-    )
+    return edges, n_components, cross_face
 
 
 # ======================================================================
@@ -767,479 +262,156 @@ def analyzeCasingDistance(
 # ======================================================================
 
 def main():
-
     print("\n" + "=" * 60)
-    print(
-        "CASING — ETAPA 4"
-    )
-    print(
-        "CONSOLIDAÇÃO DOS EXPERIMENTOS DE ANISOTROPIA"
-    )
+    print("CASING — ETAPA 4")
+    print("CONSOLIDAÇÃO DOS EXPERIMENTOS DE ANISOTROPIA")
     print("=" * 60)
 
-    print(
-        "\nConfiguração:"
-    )
-
-    print(
-        f"-> Cubo: "
-        f"{POINTS_PER_FACE * 6} pontos"
-    )
-
-    print(
-        f"-> Pontos por face: "
-        f"{POINTS_PER_FACE}"
-    )
-
-    print(
-        f"-> KNN para PCA: "
-        f"{K_NEIGHBORS}"
-    )
-
-    print(
-        f"-> Epsilon de referência: "
-        f"{EPSILON}"
-    )
-
-    print(
-        "\n-> Esta etapa investiga medidas geométricas "
-        "locais derivadas da PCA."
-    )
-
-    print(
-        "-> Nenhuma medida experimental altera "
-        "a implementação principal do CASING."
-    )
-
-    # --------------------------------------------------------------
-    # GERAÇÃO DO MODELO
-    # --------------------------------------------------------------
+    print("\nConfiguração:")
+    print(f"-> Cubo: {POINTS_PER_FACE * 6} pontos")
+    print(f"-> Pontos por face: {POINTS_PER_FACE}")
+    print(f"-> KNN para PCA: {K_NEIGHBORS}")
+    print(f"-> Epsilon de referência: {EPSILON}")
+    print("\n-> Esta etapa investiga medidas geométricas locais derivadas da PCA.")
+    print("-> Nenhuma medida experimental altera a implementação principal do CASING.")
 
     print("\n" + "=" * 60)
-    print(
-        "GERAÇÃO DO MODELO SINTÉTICO"
-    )
+    print("GERAÇÃO DO MODELO SINTÉTICO")
     print("=" * 60)
 
-    points, normals, pcd = (
-        generateCubePointCloud(
-            n_points_per_face=
-            POINTS_PER_FACE
-        )
-    )
+    random.seed(SEED)
+    np.random.seed(SEED)
 
-    print(
-        f"-> Modelo sintético gerado: "
-        f"{len(points)} pontos."
-    )
-
-    print(
-        "-> Modelo composto por seis "
-        "superfícies planas."
-    )
-
-    print(
-        "-> Normais analíticas fornecidas."
-    )
-
-    # --------------------------------------------------------------
-    # PCA
-    # --------------------------------------------------------------
+    points, normals, _ = generateCubePointCloud(n_points_per_face=POINTS_PER_FACE)
+    print(f"-> Modelo sintético gerado: {len(points)} pontos.")
+    print("-> Modelo composto por seis superfícies planas.")
+    print("-> Normais analíticas fornecidas.")
 
     print("\n" + "=" * 60)
-    print(
-        "CÁLCULO DA PCA LOCAL"
-    )
+    print("CÁLCULO DA PCA LOCAL")
     print("=" * 60)
 
-    (
-        eigenvalues,
-        eigenvectors
-    ) = computeLocalPCA(
-        points,
-        k_neighbors=K_NEIGHBORS
-    )
+    eigenvalues, eigenvectors = computeLocalPCA(points, k_neighbors=K_NEIGHBORS)
+    print("-> PCA local calculada para todos os pontos.")
 
-    print(
-        "-> PCA local calculada "
-        "para todos os pontos."
-    )
+    printStatistics(eigenvalues[:, 0], "lambda_1")
+    printStatistics(eigenvalues[:, 1], "lambda_2")
+    printStatistics(eigenvalues[:, 2], "lambda_3")
 
-    # --------------------------------------------------------------
-    # AUTOVALORES
-    # --------------------------------------------------------------
+    surface_variation = computeSurfaceVariation(eigenvalues)
+    printStatistics(surface_variation, "SURFACE VARIATION")
 
-    printStatistics(
-        eigenvalues[:, 0],
-        "lambda_1"
-    )
+    anisotropy = computeAnisotropy(eigenvalues)
+    printStatistics(anisotropy, "ANISOTROPIA LOCAL")
 
-    printStatistics(
-        eigenvalues[:, 1],
-        "lambda_2"
-    )
+    orientation_indicator = computeOrientationIndicator(eigenvectors)
+    printStatistics(orientation_indicator, "INDICADOR DE ORIENTAÇÃO LOCAL")
 
-    printStatistics(
-        eigenvalues[:, 2],
-        "lambda_3"
-    )
-
-    # --------------------------------------------------------------
-    # SURFACE VARIATION
-    # --------------------------------------------------------------
-
-    surface_variation = (
-        computeSurfaceVariation(
-            eigenvalues
-        )
-    )
-
-    printStatistics(
-        surface_variation,
-        "SURFACE VARIATION"
-    )
-
-    # --------------------------------------------------------------
-    # ANISOTROPIA
-    # --------------------------------------------------------------
-
-    anisotropy = (
-        computeAnisotropy(
-            eigenvalues
-        )
-    )
-
-    printStatistics(
-        anisotropy,
-        "ANISOTROPIA LOCAL"
-    )
-
-    # --------------------------------------------------------------
-    # ORIENTAÇÃO
-    # --------------------------------------------------------------
-
-    orientation_indicator = (
-        computeOrientationIndicator(
-            eigenvectors
-        )
-    )
-
-    printStatistics(
-        orientation_indicator,
-        "INDICADOR DE ORIENTAÇÃO LOCAL"
-    )
-
-    # --------------------------------------------------------------
-    # ANÁLISES POR FACE
-    # --------------------------------------------------------------
-
-    analyzeByFace(
-        surface_variation,
-        "SURFACE VARIATION"
-    )
-
-    analyzeByFace(
-        anisotropy,
-        "ANISOTROPIA"
-    )
-
-    analyzeByFace(
-        orientation_indicator,
-        "ORIENTAÇÃO LOCAL"
-    )
-
-    # --------------------------------------------------------------
-    # DISTÂNCIA À QUINA
-    # --------------------------------------------------------------
+    analyzeByFace(surface_variation, "SURFACE VARIATION")
+    analyzeByFace(anisotropy, "ANISOTROPIA")
+    analyzeByFace(orientation_indicator, "ORIENTAÇÃO LOCAL")
 
     print("\n" + "=" * 60)
-    print(
-        "DISTÂNCIA À QUINA MAIS PRÓXIMA"
-    )
+    print("DISTÂNCIA À QUINA MAIS PRÓXIMA")
     print("=" * 60)
 
-    corner_distances = (
-        computeDistanceToNearestCorner(
-            points
-        )
-    )
+    corner_distances = computeDistanceToNearestCorner(points)
+    print(f"-> Mínimo:  {np.min(corner_distances):.6f}")
+    print(f"-> Máximo:  {np.max(corner_distances):.6f}")
+    print(f"-> Média:   {np.mean(corner_distances):.6f}")
+    print(f"-> Mediana: {np.median(corner_distances):.6f}")
 
-    print(
-        f"-> Mínimo:  "
-        f"{np.min(corner_distances):.6f}"
-    )
+    analyzeByCornerDistance(anisotropy, corner_distances, "ANISOTROPIA")
+    analyzeByCornerDistance(surface_variation, corner_distances, "SURFACE VARIATION")
+    analyzeByCornerDistance(orientation_indicator, corner_distances, "ORIENTAÇÃO")
+    analyzeEigenvaluesByCornerDistance(eigenvalues, corner_distances)
 
-    print(
-        f"-> Máximo:  "
-        f"{np.max(corner_distances):.6f}"
-    )
-
-    print(
-        f"-> Média:   "
-        f"{np.mean(corner_distances):.6f}"
-    )
-
-    print(
-        f"-> Mediana: "
-        f"{np.median(corner_distances):.6f}"
-    )
-
-    # --------------------------------------------------------------
-    # ANÁLISES POR DISTÂNCIA À QUINA
-    # --------------------------------------------------------------
-
-    analyzeByCornerDistance(
-        anisotropy,
-        corner_distances,
-        "ANISOTROPIA"
-    )
-
-    analyzeByCornerDistance(
-        surface_variation,
-        corner_distances,
-        "SURFACE VARIATION"
-    )
-
-    analyzeByCornerDistance(
-        orientation_indicator,
-        corner_distances,
-        "ORIENTAÇÃO"
-    )
-
-    analyzeEigenvaluesByCornerDistance(
-        eigenvalues,
-        corner_distances
-    )
-
-    # --------------------------------------------------------------
-    # PONTOS EXTREMOS
-    # --------------------------------------------------------------
-
-    analyzeExtremePoints(
-        points,
-        anisotropy,
-        corner_distances,
-        "ANISOTROPIA"
-    )
-
-    analyzeExtremePoints(
-        points,
-        surface_variation,
-        corner_distances,
-        "SURFACE VARIATION"
-    )
-
-    analyzeExtremePoints(
-        points,
-        orientation_indicator,
-        corner_distances,
-        "DESVIO DE ORIENTAÇÃO"
-    )
-
-    # --------------------------------------------------------------
-    # CASING ORIGINAL
-    # --------------------------------------------------------------
+    analyzeExtremePoints(points, anisotropy, corner_distances, "ANISOTROPIA")
+    analyzeExtremePoints(points, surface_variation, corner_distances, "SURFACE VARIATION")
+    analyzeExtremePoints(points, orientation_indicator, corner_distances, "DESVIO DE ORIENTAÇÃO")
 
     print("\n" + "=" * 60)
-    print(
-        "CASING ORIGINAL"
-    )
+    print("CASING ORIGINAL")
     print("=" * 60)
 
-    (
-        original_dist_mat,
-        _
-    ) = computeCASINGDistances(
+    original_dist_mat, _ = computeCASINGDistances(
         points,
         normals,
         density=DENSITY,
         threshold=THRESHOLD,
-        penalty_val=PENALTY_VAL
+        penalty_val=PENALTY_VAL,
     )
-
-    analyzeCasingDistance(
-        original_dist_mat,
-        "CASING ORIGINAL",
-        epsilon=EPSILON
-    )
-
-    # --------------------------------------------------------------
-    # CASING + LAMBDA_3
-    # --------------------------------------------------------------
+    analyzeCasingDistance(original_dist_mat, "CASING ORIGINAL", epsilon=EPSILON)
 
     print("\n" + "=" * 60)
-    print(
-        "CASING + LAMBDA_3"
-    )
+    print("CASING + LAMBDA_3")
     print("=" * 60)
-
-    print(
-        "\nAlpha | Arestas | Componentes | Cross-face"
-    )
-
-    print(
-        "---------------------------------------------"
-    )
+    print("\nAlpha | Arestas | Componentes | Cross-face")
+    print("-" * 45)
 
     for alpha in ALPHA_VALUES:
-
-        (
-            _,
-            lambda3_dist_mat,
-            _
-        ) = computeLambda3Distance(
-            points,
-            normals,
-            eigenvalues,
-            alpha=alpha
+        _, lambda3_dist_mat, _ = computeLambda3Distance(
+            points, normals, eigenvalues, alpha=alpha, original_dist_mat=original_dist_mat
         )
-
-        (
-            lambda3_edges,
-            lambda3_components,
-            lambda3_cross_face
-        ) = analyzeCasingDistance(
-            lambda3_dist_mat,
-            (
-                "CASING + LAMBDA_3 "
-                f"(alpha={alpha})"
-            ),
-            epsilon=EPSILON
+        lambda3_edges, lambda3_components, lambda3_cross_face = analyzeCasingDistance(
+            lambda3_dist_mat, f"CASING + LAMBDA_3 (alpha={alpha})", epsilon=EPSILON
         )
-
         print(
-            f"{alpha:5.1f} | "
-            f"{len(lambda3_edges):7d} | "
-            f"{lambda3_components:12d} | "
-            f"{lambda3_cross_face:10d}"
+            f"{alpha:5.1f} | {len(lambda3_edges):7d} | "
+            f"{lambda3_components:12d} | {lambda3_cross_face:10d}"
         )
 
-    # --------------------------------------------------------------
-    # CASING + ORIENTAÇÃO
-    # --------------------------------------------------------------
-
     print("\n" + "=" * 60)
-    print(
-        "CASING + ORIENTAÇÃO LOCAL"
-    )
+    print("CASING + ORIENTAÇÃO LOCAL")
     print("=" * 60)
-
-    print(
-        "\nAlpha | Arestas | Componentes | Cross-face"
-    )
-
-    print(
-        "---------------------------------------------"
-    )
+    print("\nAlpha | Arestas | Componentes | Cross-face")
+    print("-" * 45)
 
     for alpha in ALPHA_VALUES:
-
-        (
-            _,
-            orientation_dist_mat,
-            _
-        ) = computeOrientationDistance(
+        _, orientation_dist_mat, _ = computeOrientationDistance(
             points,
             normals,
             orientation_indicator,
-            alpha=alpha
+            alpha=alpha,
+            original_dist_mat=original_dist_mat,
         )
-
-        (
-            orientation_edges,
-            orientation_components,
-            orientation_cross_face
-        ) = analyzeCasingDistance(
-            orientation_dist_mat,
-            (
-                "CASING + ORIENTAÇÃO "
-                f"(alpha={alpha})"
-            ),
-            epsilon=EPSILON
+        orientation_edges, orientation_components, orientation_cross_face = analyzeCasingDistance(
+            orientation_dist_mat, f"CASING + ORIENTAÇÃO (alpha={alpha})", epsilon=EPSILON
         )
-
         print(
-            f"{alpha:5.1f} | "
-            f"{len(orientation_edges):7d} | "
-            f"{orientation_components:12d} | "
-            f"{orientation_cross_face:10d}"
+            f"{alpha:5.1f} | {len(orientation_edges):7d} | "
+            f"{orientation_components:12d} | {orientation_cross_face:10d}"
         )
-
-    # --------------------------------------------------------------
-    # CONCLUSÃO
-    # --------------------------------------------------------------
 
     print("\n" + "=" * 60)
-    print(
-        "CONCLUSÃO EXPERIMENTAL"
-    )
+    print("CONCLUSÃO EXPERIMENTAL")
     print("=" * 60)
-
+    print("-> A PCA local foi utilizada para caracterizar a estrutura geométrica local do cubo.")
+    print("-> Foram analisados lambda_1, lambda_2 e lambda_3.")
+    print("-> A Surface Variation apresentou sensibilidade à proximidade das quinas.")
     print(
-        "-> A PCA local foi utilizada para "
-        "caracterizar a estrutura geométrica "
-        "local do cubo."
+        "-> A anisotropia tradicional (lambda_1 - lambda_2) / lambda_1 "
+        "não apresentou comportamento claramente relacionado às quinas."
     )
-
     print(
-        "-> Foram analisados lambda_1, lambda_2 "
-        "e lambda_3."
-    )
-
-    print(
-        "-> A Surface Variation apresentou "
-        "sensibilidade à proximidade das quinas."
-    )
-
-    print(
-        "-> A anisotropia tradicional "
-        "(lambda_1 - lambda_2) / lambda_1 "
-        "não apresentou comportamento "
-        "claramente relacionado às quinas."
-    )
-
-    print(
-        "-> lambda_3 apresentou comportamento "
-        "sensível à proximidade das quinas, "
-        "mas sua incorporação direta à distância "
-        "CASING produziu efeito praticamente nulo "
+        "-> lambda_3 apresentou comportamento sensível à proximidade das quinas, "
+        "mas sua incorporação direta à distância CASING produziu efeito praticamente nulo "
         "na conectividade."
     )
-
     print(
-        "-> O indicador baseado na orientação "
-        "do primeiro autovetor também não "
-        "apresentou tendência clara em relação "
-        "à proximidade das quinas."
+        "-> O indicador baseado na orientação do primeiro autovetor também não "
+        "apresentou tendência clara em relação à proximidade das quinas."
     )
-
     print(
-        "-> A orientação com alpha=1 preservou "
-        "as seis faces, mas reduziu "
-        "consideravelmente o número de arestas."
+        "-> A orientação com alpha=1 e alpha=2 reduziu consideravelmente o número de arestas "
+        "e provocou fragmentação da Face 3 (7 componentes)."
     )
-
     print(
-        "-> A orientação com alpha=2 provocou "
-        "fragmentação de algumas faces."
-    )
-
-    print(
-        "-> Portanto, nenhuma das medidas "
-        "testadas apresentou ganho de segmentação "
+        "-> Portanto, nenhuma das medidas testadas apresentou ganho de segmentação "
         "sobre o CASING original no cubo sintético."
     )
-
-    print(
-        "-> As modificações permanecem "
-        "exclusivamente experimentais."
-    )
-
-    print(
-        "-> A implementação principal do CASING "
-        "não foi modificada."
-    )
-
+    print("-> As modificações permanecem exclusivamente experimentais.")
+    print("-> A implementação principal do CASING não foi modificada.")
     print("=" * 60)
 
 

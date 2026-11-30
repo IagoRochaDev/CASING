@@ -2,16 +2,16 @@ import argparse
 import random
 import numpy as np
 import open3d as o3d
+from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
-import gudhi
 
 # Arquitetura modular preservada idêntica ao projeto original SING:
 from input import readPointCloud, generateCubePointCloud
 from casing_geometry_experimental import computeCASINGDistances
-from main import extractSINGEdges
 from compare import compute_persistence_diagram
 from draw import drawPointCloudClusters
 from utils import prepare_casing_normals, add_gaussian_noise
+from experimental_utils import evaluate_casing_graph
 
 
 # ==========================================================
@@ -142,9 +142,6 @@ def analyze_components_per_face(
     uma das 6 faces verdadeiras do cubo sintético.
     """
 
-    from scipy.sparse import csr_matrix
-    from scipy.sparse.csgraph import connected_components
-
     print("\n" + "=" * 60)
     print("COMPONENTES POR FACE")
     print("=" * 60)
@@ -172,12 +169,12 @@ def analyze_components_per_face(
             return_labels=True
         )
 
-        sizes = np.bincount(labels)
+        sizes = [int(s) for s in sorted(np.bincount(labels), reverse=True)]
 
         print(
             f"-> Face {face}: "
             f"{n_components} componente(s) | "
-            f"tamanhos: {sorted(sizes, reverse=True)}"
+            f"tamanhos: {sizes}"
         )
 
     print("=" * 60)
@@ -195,9 +192,6 @@ def analyze_small_components(
     Mostra os índices e coordenadas dos pontos pertencentes
     a componentes com menos de 10 pontos.
     """
-
-    from scipy.sparse import csr_matrix
-    from scipy.sparse.csgraph import connected_components
 
     print("\n" + "=" * 60)
     print("ANÁLISE DOS COMPONENTES PEQUENOS")
@@ -257,7 +251,8 @@ def analyze_problematic_points(
     points: np.ndarray,
     dist_mat: np.ndarray,
     epsilon: float,
-    problematic_indices: list
+    problematic_indices: list,
+    points_per_face: int = 150
 ):
     """
     Analisa detalhadamente os pontos pertencentes
@@ -276,12 +271,19 @@ def analyze_problematic_points(
     print("ANÁLISE DETALHADA DOS PONTOS PROBLEMÁTICOS")
     print("=" * 60)
 
+    face_start = 3 * points_per_face
+    face_end = 4 * points_per_face
+
+    if len(points) < face_end:
+        print("-> Nuvem menor que o esperado para análise da Face 3; etapa ignorada.")
+        print("=" * 60)
+        return
+
     for idx in problematic_indices:
+        if idx < 0 or idx >= len(points):
+            continue
 
         # Considera apenas os outros pontos da Face 3.
-        face_start = 450
-        face_end = 600
-
         face_indices = np.arange(
             face_start,
             face_end
@@ -352,13 +354,15 @@ def processPointCloud(
     threshold: float = 0.85,
     penalty: float = 10.0,
     shouldDraw: bool = True,
-    showNormals: bool = False
+    showNormals: bool = False,
+    points_per_face: int | None = 150
 ):
     """
     Executa o pipeline CASING completo sobre uma nuvem de pontos 3D.
 
     Nesta versão experimental, além do pipeline normal, são
-    executadas as análises utilizadas durante a Etapa 2.
+    executadas as análises utilizadas durante a Etapa 2 quando
+    o modelo de entrada é o cubo sintético.
     """
 
     # 1. Garante que os pontos possuem normais estimadas
@@ -387,19 +391,14 @@ def processPointCloud(
         normals,
         density=density,
         threshold=threshold,
-        penalty_val=penalty
+        penalty_val=penalty,
+        debug_face3=(points_per_face == 150 and len(points) == 900)
     )
 
     # 3. Extração das arestas estáveis e clustering
-    edges, adj_mat = extractSINGEdges(
+    edges, adj_mat, n_components, labels = evaluate_casing_graph(
         dist_mat,
         epsilon=epsilon
-    )
-
-    n_components, labels = connected_components(
-        csgraph=adj_mat,
-        directed=False,
-        return_labels=True
     )
 
     print(
@@ -416,36 +415,39 @@ def processPointCloud(
     )
 
     # ==========================================================
-    # ETAPA 2 - ANÁLISES EXPERIMENTAIS
+    # ETAPA 2 - ANÁLISES EXPERIMENTAIS (APENAS CUBO SINTÉTICO)
     # ==========================================================
 
-    analyze_casing_connectivity(
-        points,
-        normals,
-        dist_mat,
-        epsilon=epsilon,
-        points_per_face=150
-    )
+    if points_per_face is not None and len(points) == 6 * points_per_face:
+        analyze_casing_connectivity(
+            points,
+            normals,
+            dist_mat,
+            epsilon=epsilon,
+            points_per_face=points_per_face
+        )
 
-    analyze_components_per_face(
-        dist_mat,
-        epsilon=epsilon,
-        points_per_face=150
-    )
+        analyze_components_per_face(
+            dist_mat,
+            epsilon=epsilon,
+            points_per_face=points_per_face
+        )
 
-    analyze_small_components(
-        points,
-        dist_mat,
-        epsilon=epsilon,
-        points_per_face=150
-    )
+        analyze_small_components(
+            points,
+            dist_mat,
+            epsilon=epsilon,
+            points_per_face=points_per_face
+        )
 
-    analyze_problematic_points(
-        points,
-        dist_mat,
-        epsilon=epsilon,
-        problematic_indices=[451, 560]
-    )
+        if points_per_face == 150:
+            analyze_problematic_points(
+                points,
+                dist_mat,
+                epsilon=epsilon,
+                problematic_indices=[451, 560],
+                points_per_face=points_per_face
+            )
 
     # ==========================================================
     # FIM DA ETAPA 2
@@ -505,17 +507,6 @@ def main():
             "Caminho para o arquivo da "
             "nuvem de pontos "
             "(.ply, .pcd, .xyz)"
-        )
-    )
-
-    parser.add_argument(
-        "--model",
-        type=str,
-        default="cube",
-        choices=["cube", "custom"],
-        help=(
-            "Tipo de modelo: 'cube' sintético "
-            "ou 'custom' via arquivo"
         )
     )
 
@@ -610,12 +601,19 @@ def main():
             args.filename
         )
 
+        if args.noise > 0.0:
+            pcd = add_gaussian_noise(pcd, std_dev=args.noise)
+            points = np.asarray(pcd.points)
+
+        points_per_face = None
+
     else:
 
         points, normals, pcd = generateCubePointCloud(
             n_points_per_face=args.pointsPerFace,
             noise_std=args.noise
         )
+        points_per_face = args.pointsPerFace
 
     processPointCloud(
         points,
@@ -626,7 +624,8 @@ def main():
         threshold=args.threshold,
         penalty=args.penalty,
         shouldDraw=not args.noDraw,
-        showNormals=args.showNormals
+        showNormals=args.showNormals,
+        points_per_face=points_per_face
     )
 
 

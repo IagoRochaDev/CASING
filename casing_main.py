@@ -3,7 +3,6 @@ import random
 import numpy as np
 import open3d as o3d
 from scipy.sparse.csgraph import connected_components
-import gudhi
 
 # Arquitetura modular preservada idêntica ao projeto original SING:
 from input import readPointCloud, generateCubePointCloud
@@ -35,9 +34,10 @@ def drawCasingGraph(
         points
     )
 
-    graph.lines = o3d.utility.Vector2iVector(
-        np.asarray(edges)
-    )
+    edges_arr = np.asarray(edges, dtype=np.int32)
+    if edges_arr.size == 0:
+        edges_arr = np.empty((0, 2), dtype=np.int32)
+    graph.lines = o3d.utility.Vector2iVector(edges_arr)
 
     # Cores das componentes
     component_colors = np.array([
@@ -65,10 +65,10 @@ def drawCasingGraph(
     # Cada aresta recebe a cor da componente
     # à qual pertence seu primeiro ponto.
     edge_colors = np.zeros(
-        (len(edges), 3)
+        (len(edges_arr), 3)
     )
 
-    for i, edge in enumerate(edges):
+    for i, edge in enumerate(edges_arr):
         component = labels[edge[0]]
 
         edge_colors[i] = component_colors[
@@ -100,7 +100,7 @@ def drawCasingGraph(
 
 
 def processPointCloud(points: np.ndarray, normals: np.ndarray, pcd: o3d.geometry.PointCloud,
-                      epsilon: float = 1.8, density: float = 0.0,
+                      epsilon: float = 2.1, density: float = 0.0,
                       threshold: float = 0.85, penalty: float = 10.0,
                       shouldDraw: bool = True, showNormals: bool = False):
     """
@@ -158,7 +158,6 @@ def processPointCloud(points: np.ndarray, normals: np.ndarray, pcd: o3d.geometry
 def main():
     parser = argparse.ArgumentParser(description="CASING: Curvature-Aware Stability-Incorporated Neighborhood Graph for 3D Point Clouds.")
     parser.add_argument("--filename", type=str, default=None, help="Caminho para o arquivo da nuvem de pontos (.ply, .pcd, .xyz)")
-    parser.add_argument("--model", type=str, default="cube", choices=["cube", "custom"], help="Tipo de modelo: 'cube' sintético ou 'custom' via arquivo")
     parser.add_argument("--pointsPerFace", type=int, default=150, help="Número de pontos por face para o modelo do cubo (padrão: 150 = 900 pontos)")
     parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)")
     parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 2.1)")
@@ -174,6 +173,9 @@ def main():
 
     if args.filename:
         points, normals, pcd = readPointCloud(args.filename)
+        if args.noise > 0.0:
+            pcd = add_gaussian_noise(pcd, std_dev=args.noise)
+            points = np.asarray(pcd.points)
     else:
         points, normals, pcd = generateCubePointCloud(n_points_per_face=args.pointsPerFace, noise_std=args.noise)
 

@@ -48,9 +48,6 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{amsmath}
-\usepackage{siunitx}
-\usepackage{subcaption}
-\usepackage{balance}
 \usepackage{enumitem}
 
 \setlist[itemize]{
@@ -79,6 +76,7 @@
 % -----------------------------------------------------------------------------
 % Referências e links
 % -----------------------------------------------------------------------------
+\usepackage{csquotes}
 \usepackage[
     backend=biber,
     style=authoryear,
@@ -90,31 +88,6 @@
 
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
-
-% -----------------------------------------------------------------------------
-% Código-fonte
-% -----------------------------------------------------------------------------
-\usepackage{xcolor}
-\usepackage{listings}
-
-\definecolor{codegray}{gray}{0.45}
-\definecolor{codegreen}{rgb}{0.0,0.40,0.0}
-\definecolor{codeblue}{rgb}{0.10,0.20,0.65}
-
-\lstset{
-    basicstyle=\ttfamily\scriptsize,
-    keywordstyle=\color{codeblue}\bfseries,
-    commentstyle=\color{codegreen},
-    numberstyle=\tiny\color{codegray},
-    numbers=left,
-    numbersep=4pt,
-    frame=single,
-    aboveskip=4pt,
-    belowskip=4pt,
-    breaklines=true,
-    showstringspaces=false,
-    columns=fullflexible
-}
 
 % =============================================================================
 % DOCUMENTO
@@ -160,19 +133,21 @@
             implementação utiliza a distância euclidiana, informações de densidade local
             e uma penalização baseada no produto escalar entre normais. A avaliação foi
             conduzida inicialmente sobre um cubo sintético com 900 pontos, distribuídos em
-            seis faces, permitindo analisar conectividade, fragmentação e separação entre
-            superfícies. Os experimentos mostraram que a configuração com $\epsilon=2.1$
-            produz seis componentes correspondentes às seis faces, mantendo as conexões
-            restritas às respectivas superfícies, inclusive sob ruído gaussiano de desvio
-            padrão $0.01$. Também foram investigadas alternativas experimentais baseadas
-            em penalização sigmoide e em medidas locais derivadas de PCA, incluindo
-            anisotropia, Surface Variation, $\lambda_3$ e orientação do autovetor
-            principal. Essas alternativas não apresentaram, no cubo avaliado, melhoria
-            suficiente em relação ao CASING original para justificar sua incorporação à
-            implementação principal. Os resultados atuais sustentam a viabilidade da
-            abordagem no modelo sintético analisado, mas indicam a necessidade de
-            avaliações adicionais com outras geometrias, níveis de ruído e nuvens de
-            pontos mais complexas.
+            seis faces com normais analíticas, permitindo analisar conectividade,
+            fragmentação e separação entre superfícies. Os experimentos, executados com
+            semente aleatória fixada em $1335$, mostraram que a configuração com
+            $\epsilon=2.1$ produz seis componentes correspondentes às seis faces, mantendo
+            as conexões restritas às respectivas superfícies, inclusive sob ruído gaussiano
+            de desvio padrão $0.01$ aplicado às coordenadas dos pontos (com normais
+            analíticas preservadas). Também foram investigadas alternativas experimentais
+            baseadas em penalização sigmoide e em medidas locais derivadas de PCA,
+            incluindo anisotropia, Surface Variation (global e localizada), $\lambda_3$ e
+            orientação do autovetor principal. Essas alternativas não apresentaram, no cubo
+            avaliado, melhoria suficiente em relação ao CASING original para justificar sua
+            incorporação à implementação principal. Os resultados atuais sustentam a
+            viabilidade da abordagem no modelo sintético analisado, mas indicam a
+            necessidade de avaliações adicionais com outras geometrias, estimação de
+            normais sob ruído e nuvens de pontos mais complexas.
 
             \vspace{3pt}
 
@@ -191,19 +166,21 @@
             distance criterion used to construct the neighborhood graph. The implementation
             combines Euclidean distance, local density information, and a penalty based on
             the dot product between surface normals. The initial evaluation was conducted
-            on a synthetic cube containing 900 points distributed over six faces, allowing
-            the analysis of connectivity, fragmentation, and separation between surfaces.
-            Experiments showed that $\epsilon=2.1$ produces six connected components
-            corresponding to the six faces while keeping the retained connections within
-            their respective surfaces, including under Gaussian noise with standard
-            deviation $0.01$. Additional experimental alternatives based on a sigmoid
-            penalty and PCA-derived local measures, including anisotropy, Surface
-            Variation, $\lambda_3$, and principal eigenvector orientation, were also
-            investigated. These alternatives did not provide sufficient improvement over
-            the original CASING configuration on the evaluated cube to justify their
-            integration into the main implementation. The current results support the
-            feasibility of the approach on the analyzed synthetic model, while further
-            evaluation on other geometries, noise levels, and more complex point clouds
+            on a synthetic cube containing 900 points distributed over six faces with
+            analytical normals, allowing the analysis of connectivity, fragmentation, and
+            separation between surfaces. Experiments run with a fixed random seed of $1335$
+            showed that $\epsilon=2.1$ produces six connected components corresponding to
+            the six faces while keeping the retained connections within their respective
+            surfaces, including under Gaussian noise with standard deviation $0.01$ applied
+            to point coordinates (with analytical normals preserved). Additional
+            experimental alternatives based on a sigmoid penalty and PCA-derived local
+            measures, including anisotropy, Surface Variation (global and localized),
+            $\lambda_3$, and principal eigenvector orientation, were also investigated.
+            These alternatives did not provide sufficient improvement over the original
+            CASING configuration on the evaluated cube to justify their integration into
+            the main implementation. The current results support the feasibility of the
+            approach on the analyzed synthetic model, while further evaluation on other
+            geometries, normal estimation under noise, and more complex point clouds
             remains necessary.
 
             \vspace{3pt}
@@ -237,7 +214,7 @@
 
     Métodos baseados somente na distância espacial podem produzir conexões
     inadequadas quando duas superfícies distintas estão próximas no espaço
-    Euclidiano. Em um objeto com faces que se encontram em uma quina, por exemplo,
+    euclidiano. Em um objeto com faces que se encontram em uma quina, por exemplo,
     pontos pertencentes a faces diferentes podem estar muito próximos, apesar de
     possuírem orientações de superfície distintas. Assim, utilizar somente a
     proximidade espacial pode dificultar a separação geométrica das regiões.
@@ -247,7 +224,7 @@
     incorpora informações de densidade local ao critério de proximidade entre
     pontos. A ideia central é adaptar o critério de conexão às características
     locais da distribuição dos pontos, reduzindo a dependência de um único valor
-    de distância Euclidiana. O método também pode ser analisado sob diferentes
+    de distância euclidiana. O método também pode ser analisado sob diferentes
     escalas por meio de ferramentas de topologia computacional, incluindo
     homologia persistente.
 
@@ -304,7 +281,7 @@
 
     Na literatura de processamento de nuvens de pontos, informações geométricas
     locais também são utilizadas para caracterizar regiões e identificar mudanças
-    de superfície. Hackel et al. \parencite{hackel2016contour}, por exemplo,
+    de superfície. \textcite{hackel2016contour}, por exemplo,
     investigaram a detecção de contornos em nuvens de pontos não estruturadas,
     tratando mudanças geométricas locais como características relevantes. Essa
     linha de trabalho é relacionada ao CASING porque reforça a importância de
@@ -312,13 +289,12 @@
     objetivo e o mecanismo de segmentação sejam diferentes.
 
     Outra linha de investigação utiliza vizinhanças locais e propriedades
-    derivadas da distribuição dos pontos. Weinmann et al.
-    \parencite{weinmann2015semantic} discutem a utilização de características
-    geométricas locais obtidas a partir de vizinhanças e autovalores da estrutura
-    local para interpretação de nuvens de pontos. Essa abordagem fornece contexto
-    para os experimentos de PCA realizados neste trabalho, nos quais foram
-    analisadas anisotropia, Surface Variation e outros indicadores derivados dos
-    autovalores.
+    derivadas da distribuição dos pontos. \textcite{weinmann2015semantic}
+    discutem a utilização de características geométricas locais obtidas a partir
+    de vizinhanças e autovalores da estrutura local para interpretação de nuvens
+    de pontos. Essa abordagem fornece contexto para os experimentos de PCA
+    realizados neste trabalho, nos quais foram analisadas anisotropia, Surface
+    Variation e outros indicadores derivados dos autovalores.
 
     Métodos baseados em PCA também são utilizados para obter informações sobre a
     estrutura local da superfície. O menor autovalor está relacionado à variação
@@ -360,10 +336,11 @@
     \subsection{Critério de proximidade}
 
     Considerando um conjunto de pontos $P$, sejam $a$ e $b$ dois pontos e
-    $d(a,b)$ a distância Euclidiana entre eles. Seja ainda $nn(a)$ e $nn(b)$
-    a distância de cada ponto ao seu vizinho mais próximo.
+    $d(a,b)$ a distância euclidiana entre eles. Sejam ainda $nn(a)$ e $nn(b)$
+    as distâncias de cada ponto ao seu vizinho mais próximo.
 
-    A formulação utilizada como base para o critério de proximidade é:
+    A formulação utilizada como base para o critério de proximidade do SING
+    é dada por \eqref{eq:sing_distancia}:
 
     \begin{equation}
         \hat{d}_{P}(a,b) =
@@ -371,53 +348,58 @@
         \label{eq:sing_distancia}
     \end{equation}
 
-    Essa normalização permite considerar a escala local da distribuição dos
-    pontos. O par é candidato a uma conexão quando a distância normalizada
-    satisfaz o limiar de proximidade utilizado na construção do grafo.
+    A normalização em \eqref{eq:sing_distancia} permite considerar a escala local
+    da distribuição dos pontos. O par é candidato a uma conexão quando a distância
+    normalizada satisfaz o limiar de proximidade utilizado na construção do grafo.
 
     \subsection{Penalização baseada nas normais}
 
     Sejam $\mathbf{n}_a$ e $\mathbf{n}_b$ os vetores normais unitários associados
-    aos pontos $a$ e $b$. A similaridade de orientação é calculada por:
+    aos pontos $a$ e $b$. A similaridade de orientação é calculada pelo produto
+    escalar em \eqref{eq:similaridade_normais}:
 
     \begin{equation}
         s(a,b) = \mathbf{n}_a \cdot \mathbf{n}_b.
         \label{eq:similaridade_normais}
     \end{equation}
 
-    Para normais unitárias, valores próximos de $1$ indicam orientações
-    semelhantes. A implementação principal utiliza o limiar $\tau=0.85$ para
-    determinar se a orientação dos pontos é suficientemente semelhante.
+    Para normais unitárias consistentemente orientadas, valores próximos de $1$
+    em \eqref{eq:similaridade_normais} indicam orientações semelhantes. A
+    implementação principal utiliza o limiar $\tau=0.85$ para determinar se a
+    orientação dos pontos é suficientemente semelhante.
 
-    O fator de penalização utilizado na implementação é:
+    O fator de penalização utilizado na implementação é definido em
+    \eqref{eq:penalizacao}:
 
     \begin{equation}
         P(a,b) =
         \begin{cases}
             1, & \text{se } s(a,b) > \tau,\\
-            \lambda, & \text{caso contrário},
+            \gamma, & \text{caso contrário},
         \end{cases}
         \label{eq:penalizacao}
     \end{equation}
 
-    em que $\lambda$ representa o fator de penalização, configurado como
-    $10.0$ nos experimentos principais.
+    em que $\gamma$ representa o fator de penalização de orientação, configurado
+    como $10.0$ nos experimentos principais.
 
-    A distância utilizada pelo CASING pode ser representada, na configuração
-    com $\rho=0$, por:
+    Incorporando a penalização \eqref{eq:penalizacao} e o fator de densidade
+    herdado do SING com expoente $\rho \geq 0$, a distância utilizada pelo CASING
+    é definida em \eqref{eq:casing_distancia}:
 
     \begin{equation}
         d_{\mathrm{CASING}}(a,b) =
-        \frac{d(a,b)P(a,b)}{nn(a)+nn(b)}.
+        \frac{d(a,b)P(a,b)}{nn(a)+nn(b)}
+        \left(\frac{\max(nn(a), nn(b))}{\min(nn(a), nn(b))}\right)^{\rho}.
         \label{eq:casing_distancia}
     \end{equation}
 
-    A implementação também preserva o parâmetro de densidade herdado da estrutura
-    do SING. Nos experimentos apresentados neste artigo, foi utilizado
-    $\rho=0.0$, de modo que esse fator não introduz influência adicional na
-    configuração avaliada.
+    Nos experimentos apresentados neste artigo, utilizou-se $\rho=0.0$, de modo
+    que o termo de densidade em \eqref{eq:casing_distancia} reduz-se a $1$ e não
+    introduz influência adicional na configuração avaliada.
 
-    A conexão entre dois pontos é então determinada pelo limiar $\epsilon$:
+    A conexão entre dois pontos é então determinada pelo limiar $\epsilon$,
+    conforme o critério \eqref{eq:casing_conexao}:
 
     \begin{equation}
         d_{\mathrm{CASING}}(a,b) \leq \epsilon.
@@ -425,7 +407,8 @@
     \end{equation}
 
     Dessa forma, pontos próximos espacialmente podem deixar de ser conectados
-    quando apresentam orientações de normais suficientemente diferentes.v
+    por \eqref{eq:casing_conexao} quando apresentam orientações de normais
+    suficientemente diferentes.
 
     \subsection{Interpretação geométrica}
 
@@ -464,29 +447,35 @@
 
     O arquivo principal do pipeline é \texttt{casing\_main.py}. Ele realiza a
     entrada ou geração da nuvem de pontos, garante a presença das normais quando
-    necessário, calcula a matriz de distâncias CASING, extrai as arestas do grafo,
-    identifica as componentes conexas e calcula o diagrama de persistência.
+    necessário, calcula a matriz de distâncias CASING, extrai as arestas do grafo
+    e identifica as componentes conexas. Por compatibilidade estrutural com o
+    projeto base SING, o pipeline também preserva a chamada ao cálculo do diagrama
+    de persistência via GUDHI; entretanto, a avaliação quantitativa apresentada
+    neste trabalho concentra-se nas componentes conexas e na conectividade do
+    grafo, deixando a exploração detalhada dos diagramas de persistência para
+    trabalhos futuros.
 
-    O arquivo \texttt{casing\_geometry.py} contém o cálculo da distância CASING.
-    A função utiliza as posições dos pontos, as normais e os parâmetros de
-    densidade, limiar de orientação e penalização.
+    O arquivo \texttt{casing\_geometry.py} contém o cálculo da distância CASING
+    descrita em \eqref{eq:casing_distancia}. A função utiliza as posições dos
+    pontos, as normais e os parâmetros de densidade, limiar de orientação e
+    penalização.
 
     O arquivo \texttt{utils.py} contém funções auxiliares, incluindo a estimação
     e orientação das normais e a aplicação de ruído gaussiano. Para o cubo
     sintético utilizado nos experimentos, a função de geração fornece normais
-    analíticas para as faces. Dessa forma, no experimento principal do cubo,
+    analíticas para as faces. Dessa forma, nos experimentos com o cubo,
     as normais utilizadas pelo CASING não dependem de uma estimativa aproximada
     a partir da nuvem.
 
     A construção do grafo é realizada a partir da função de extração de arestas
     do projeto base, enquanto as componentes conexas são obtidas com as
-    funcionalidades de grafos da biblioteca SciPy. A análise de homologia
-    persistente é realizada com GUDHI.
+    funcionalidades de grafos da biblioteca SciPy.
 
     \subsection{Ambiente computacional}
 
     Os experimentos foram executados em um computador local com Windows 11 Home
-    Single Language, utilizando um ambiente virtual Python.
+    Single Language, utilizando um ambiente virtual Python com as especificações
+    e bibliotecas detalhadas na Tabela~\ref{tab:ambiente}.
 
     \begin{table}[ht]
         \centering
@@ -508,7 +497,6 @@
             NumPy & 2.5.4 \\
             SciPy & 1.18.1 \\
             GUDHI & 3.13.0 \\
-            scikit-learn & 1.9.1 \\
             Matplotlib & 3.11.2 \\
             \bottomrule
         \end{tabularx}
@@ -517,7 +505,9 @@
     \subsection{Parâmetros da implementação principal}
 
     Os principais parâmetros utilizados nos experimentos estão apresentados
-    na Tabela~\ref{tab:parametros}.
+    na Tabela~\ref{tab:parametros}. O valor $\epsilon=2.1$ foi definido como
+    configuração de referência após a análise de conectividade do cubo sintético,
+    detalhada na Seção~\ref{sec:resultados}.
 
     \begin{table}[ht]
         \centering
@@ -532,7 +522,7 @@
             \midrule
             $\epsilon$ & 2.1 & Limiar de conexão adotado após os testes \\
             $\tau$ & 0.85 & Limiar do produto escalar das normais \\
-            $\lambda$ & 10.0 & Penalização de orientação \\
+            $\gamma$ & 10.0 & Penalização de orientação \\
             $\rho$ & 0.0 & Influência de densidade \\
             $k$ & 15 & Vizinhos usados nas análises locais e na estimação de normais quando necessária \\
             Pontos/face & 150 & Amostragem do cubo sintético \\
@@ -542,28 +532,15 @@
         \end{tabularx}
     \end{table}
 
-    O valor $\epsilon=2.1$ foi adotado após a investigação da conectividade
-    do cubo. A configuração inicial com $\epsilon=1.8$ produziu sete
-    componentes, sendo uma das faces dividida em uma componente principal
-    com 148 pontos e outra com dois pontos. A análise dos pontos responsáveis
-    pela fragmentação mostrou que o problema estava associado a uma região
-    localmente mais esparsa, sem evidência de conexões indevidas entre faces.
-
-    Ao aumentar $\epsilon$ para $2.1$, o cubo passou a produzir seis componentes,
-    uma para cada face, sem arestas entre faces. O valor $2.2$ também preservou
-    as seis componentes, mas não apresentou vantagem sobre $2.1$. Assim,
-    $2.1$ foi adotado como o menor valor testado que recuperou a conectividade
-    esperada do modelo.
-
     \begin{figure}[ht]
         \centering
         \includegraphics[width=\columnwidth]{images/figura2_normais}
-        \caption{Cubo sintético utilizado nos experimentos, com representação das normais das superfícies.}
+        \caption{Cubo sintético utilizado nos experimentos (900 pontos), com cores diferenciando as faces e segmentos indicando as normais analíticas das superfícies.}
         \label{fig:normais}
     \end{figure}
 
     O modelo utilizado nos experimentos é apresentado na
-    Figura~\ref{fig:cubo-normais}. A visualização permite observar as seis faces
+    Figura~\ref{fig:normais}. A visualização permite observar as seis faces
     do cubo e as orientações das normais utilizadas no cálculo da penalização.
 
 % =============================================================================
@@ -580,229 +557,123 @@
     que deveriam permanecer conectadas?}
 
     Além dessa questão, os experimentos posteriores investigaram se modificações
-    na penalização ou medidas geométricas locais derivadas de PCA poderiam produzir
-    ganhos adicionais em relação à configuração principal.
+    na função de penalização ou medidas geométricas locais derivadas de PCA
+    poderiam produzir ganhos adicionais em relação à configuração principal.
 
     \subsection{Baseline e variantes}
 
-    O trabalho de referência e a estrutura de implementação do SING foram
-    utilizados como base para o desenvolvimento do CASING. O objetivo não foi
-    reproduzir uma nova comparação quantitativa completa entre SING e CASING em
-    todos os cenários, mas modificar o critério de proximidade do método de
-    referência para incorporar a informação de orientação das normais.
-
-    Para os experimentos do presente trabalho, a configuração principal do
-    CASING foi utilizada como referência experimental. As variantes foram
-    organizadas da seguinte forma:
+    A estrutura de implementação do SING foi utilizada como base para o
+    desenvolvimento do CASING. Para a avaliação comparativa conduzida neste
+    trabalho, a configuração principal do CASING (com penalização binária) foi
+    adotada como linha de base experimental, sendo comparada com as seguintes
+    variantes mantidas em scripts separados:
 
     \begin{itemize}
-        \item \textbf{CASING original}: penalização binária baseada no produto
-        escalar das normais;
+        \item \textbf{CASING original}: penalização binária \eqref{eq:penalizacao}
+        baseada no produto escalar das normais;
 
-        \item \textbf{penalização sigmoide}: substituição da penalização binária
-        por uma transição contínua;
+        \item \textbf{Penalização Sigmoide}: substituição da penalização binária
+        por uma transição contínua controlada por largura $w=0.05$
+        (\texttt{casing\_penalty\_experimental.py});
 
-        \item \textbf{PCA/Surface Variation}: modificação experimental da distância
-        utilizando a variação superficial local;
+        \item \textbf{Surface Variation (global e localizada)}: modificação
+        multiplicativa da distância utilizando a variação superficial local
+        (\texttt{casing\_surface\_variation\_experimental.py});
 
-        \item \textbf{$\lambda_3$}: incorporação experimental do terceiro autovalor;
+        \item \textbf{$\lambda_3$}: incorporação direta do terceiro autovalor da
+        PCA local (\texttt{casing\_anisotropy\_experimental.py});
 
-        \item \textbf{orientação do autovetor principal}: utilização de um
-        indicador de orientação derivado do primeiro autovetor da PCA.
+        \item \textbf{Orientação do autovetor principal}: utilização de um
+        indicador de desvio do primeiro autovetor da PCA em relação aos eixos
+        cartesianos (\texttt{casing\_anisotropy\_experimental.py}).
     \end{itemize}
 
-    As variantes foram avaliadas separadamente e não foram incorporadas à
-    implementação principal quando não apresentaram melhoria suficiente em
-    relação à configuração de referência.
+    \subsection{Modelo sintético e protocolo experimental}
 
-    \subsection{Modelo sintético}
+    Os experimentos foram conduzidos sobre um cubo sintético $[0,1]^3$ gerado
+    pelo próprio projeto, composto por seis faces com 150 pontos cada (total de
+    900 pontos) e acompanhado por normais analíticas unitárias associadas a cada
+    face. A escolha desse modelo permite avaliar simultaneamente a conectividade
+    interna em cada face e a supressão de conexões entre faces com orientações
+    ortogonais, sem interferência inicial de erros na estimação de normais.
 
-    O primeiro conjunto de testes foi realizado sobre um cubo sintético gerado
-    pelo próprio projeto. O modelo possui seis faces, com 150 pontos por face,
-    totalizando 900 pontos.
+    Todos os scripts experimentais foram executados em Python com a semente
+    aleatória fixada em $1335$, garantindo que a nuvem de pontos de referência
+    seja idêntica em todas as comparações. Os resultados apresentados
+    correspondem a execuções determinísticas com essa semente, e não a médias de
+    múltiplas repetições.
 
-    A escolha do cubo permite verificar diretamente dois comportamentos
-    importantes: a capacidade de manter conectados os pontos pertencentes à
-    mesma face e a capacidade de evitar conexões entre faces distintas. Como
-    as faces possuem orientações diferentes, o modelo também permite observar
-    o efeito da penalização baseada nas normais.
-
-    Os pontos do cubo são acompanhados por normais analíticas associadas às faces.
-    Assim, a avaliação da penalização de orientação não depende, nesse modelo,
-    de erros introduzidos pela estimação das normais.
-
-    \subsection{Protocolo experimental}
-
-    Os experimentos foram executados em ambiente Python com semente aleatória
-    fixada em $1335$. Para o cubo, foram utilizados 900 pontos, distribuídos
-    igualmente entre as seis faces.
-
-    A avaliação foi baseada principalmente em três critérios:
+    Para cada configuração foram avaliados os seguintes critérios:
 
     \begin{enumerate}
-        \item número de componentes conexas;
-        \item número de arestas mantidas pelo grafo;
-        \item quantidade de conexões entre pontos pertencentes a faces diferentes.
+        \item número de arestas mantidas pelo grafo sob o critério \eqref{eq:casing_conexao};
+        \item número de componentes conexas e distribuição dos pontos por face;
+        \item quantidade de arestas conectando pontos de faces diferentes (\textit{cross-face}).
     \end{enumerate}
 
-    Para o cubo ideal, o resultado esperado é obter seis componentes, uma
-    correspondente a cada face, com 150 pontos em cada componente e nenhuma
-    aresta conectando faces diferentes.
+    No cubo ideal, espera-se obter exatamente seis componentes conexas (150 pontos
+    por face) e zero arestas \textit{cross-face}.
 
-    As configurações foram executadas individualmente com os parâmetros
-    registrados nas tabelas e nos arquivos experimentais correspondentes.
-    Os resultados apresentados representam as execuções realizadas durante
-    a investigação e não médias de múltiplas repetições.
+    \subsection{Cenários avaliados}
 
-    \subsection{Avaliação da conectividade}
+    O protocolo experimental compreendeu quatro etapas:
 
-    A conectividade foi avaliada por meio das componentes conexas do grafo
-    resultante. Para cada configuração foram registrados:
+    \begin{enumerate}
+        \item \textbf{Calibração de $\epsilon$ e conectividade:} partindo de
+        $\epsilon=1.8$, avaliaram-se os valores $\epsilon \in \{1.8, 2.1, 2.2\}$
+        com $\tau=0.85$, $\gamma=10.0$ e $\rho=0.0$ para investigar a
+        fragmentação interna e definir o menor limiar capaz de recuperar as seis
+        faces sem conexões \textit{cross-face}.
 
-    \begin{itemize}
-        \item número de arestas mantidas;
-        \item número de componentes conexas;
-        \item distribuição dos componentes por face;
-        \item quantidade de arestas conectando pontos de faces diferentes.
-    \end{itemize}
+        \item \textbf{Perturbação gaussiana nas coordenadas:} adicionou-se ruído
+        gaussiano de desvio padrão $0.01$ às coordenadas dos pontos do cubo com
+        $\epsilon=2.1$. Ressalta-se que, nesse teste, as normais analíticas das
+        faces foram preservadas intactas, de modo que o experimento avalia a
+        sensibilidade do grafo à perturbação posicional sem erro de estimação de
+        normais.
 
-    \subsection{Teste de robustez à fragmentação}
+        \item \textbf{Penalização sigmoide:} avaliou-se a substituição de
+        \eqref{eq:penalizacao} por $P_{\mathrm{sig}}(a,b) = \gamma - \sigma(x)(\gamma - 1)$,
+        com $\sigma(x) = (1+e^{-x})^{-1}$, $x = (s(a,b)-\tau)/w$ e $w=0.05$.
 
-    A configuração inicial utilizou $\epsilon=1.8$. Nesse caso foram mantidas
-    4402 arestas e identificadas sete componentes. A análise detalhada mostrou
-    que todas as arestas mantidas pertenciam à mesma face, ou seja, não foram
-    observadas conexões entre faces diferentes. O problema estava na fragmentação
-    de uma face, que apresentou componentes com 148 e dois pontos.
+        \item \textbf{PCA local e medidas geométricas:} calculou-se a PCA local
+        sobre os $k=15$ vizinhos mais próximos de cada ponto, obtendo os
+        autovalores ordenados $\lambda_1 \geq \lambda_2 \geq \lambda_3$ e seus
+        autovetores \parencite{weinmann2015semantic}. Além dos autovalores,
+        foram analisadas a anisotropia tradicional \eqref{eq:anisotropia} e a
+        Surface Variation \eqref{eq:surface_variation}:
 
-    Foram então avaliados valores maiores de $\epsilon$. Com $\epsilon=2.1$,
-    foram obtidas 5867 arestas e seis componentes, cada uma contendo os 150
-    pontos de uma face. Não foram observadas arestas entre faces. Com
-    $\epsilon=2.2$, foram obtidas 6429 arestas e novamente seis componentes,
-    também sem conexões entre faces.
+        \begin{equation}
+            A =
+            \frac{\lambda_1-\lambda_2}{\lambda_1},
+            \label{eq:anisotropia}
+        \end{equation}
 
-    A escolha final foi $\epsilon=2.1$, por ser o menor valor testado que
-    recuperou a conectividade esperada sem introduzir conexões entre faces.
+        \begin{equation}
+            SV =
+            \frac{\lambda_3}{\lambda_1+\lambda_2+\lambda_3}.
+            \label{eq:surface_variation}
+        \end{equation}
 
-    \subsection{Teste com ruído}
-
-    Para verificar a robustez da configuração escolhida, foi adicionada
-    perturbação gaussiana aos pontos do cubo. Com desvio padrão $0.01$ e
-    $\epsilon=2.1$, o grafo apresentou 6852 arestas e seis componentes,
-    sem conexões entre faces.
-
-    Esse teste indica que a configuração adotada mantém a separação das seis
-    faces sob uma pequena perturbação dos pontos. Entretanto, esse resultado
-    não deve ser generalizado para níveis maiores de ruído ou para outros
-    modelos sem experimentação adicional.
-
-    \subsection{Investigação de alternativas experimentais}
-
-    Após a estabilização da configuração principal, foram realizadas
-    investigações adicionais para verificar se modificações na penalização
-    ou informações geométricas locais poderiam melhorar o comportamento
-    do CASING.
-
-    Essas investigações foram mantidas em arquivos experimentais separados.
-    A decisão de não incorporar essas alternativas à implementação principal
-    foi baseada nos resultados quantitativos obtidos nos testes.
-
-    \subsubsection{Penalização sigmoide}
-
-    Foi testada uma função sigmoide para substituir a penalização binária
-    baseada no limiar $\tau$. A ideia era produzir uma transição gradual
-    entre penalizações próximas ao limiar de similaridade das normais.
-
-    Com $\epsilon=2.1$, $\tau=0.85$, $\lambda=10.0$ e largura de transição
-    $0.05$, a configuração sigmoide apresentou 3154 arestas e 12 componentes,
-    enquanto a penalização original apresentou 5909 arestas e seis componentes
-    na mesma configuração experimental.
-
-    Embora nenhuma das configurações tenha produzido conexões entre faces,
-    a penalização sigmoide reduziu significativamente a conectividade interna
-    e aumentou a fragmentação. Por esse motivo, a formulação sigmoide não
-    foi incorporada ao CASING principal.
-
-    \subsubsection{PCA e medidas geométricas locais}
-
-    Também foi investigada a utilização de PCA local com 15 vizinhos para
-    caracterizar a estrutura geométrica da vizinhança de cada ponto.
-
-    Foram analisados os autovalores $\lambda_1$, $\lambda_2$ e $\lambda_3$,
-    a Surface Variation, a anisotropia tradicional e um indicador baseado
-    na orientação do primeiro autovetor. Esse tipo de descrição por autovalores
-    é utilizado na literatura para representar propriedades locais da geometria
-    de nuvens de pontos \parencite{weinmann2015semantic}.
-
-    A anisotropia tradicional foi calculada por:
-
-    \begin{equation}
-        A =
-        \frac{\lambda_1-\lambda_2}{\lambda_1}.
-        \label{eq:anisotropia}
-    \end{equation}
-
-    A Surface Variation foi definida como:
-
-    \begin{equation}
-        SV =
-        \frac{\lambda_3}{\lambda_1+\lambda_2+\lambda_3}.
-        \label{eq:surface_variation}
-    \end{equation}
-
-    A análise mostrou que a anisotropia tradicional não apresentou relação
-    clara e progressiva com a proximidade das quinas. A Surface Variation,
-    por outro lado, apresentou maior sensibilidade às regiões próximas às
-    quinas.
-
-    Apesar disso, a incorporação da Surface Variation à distância do CASING
-    não produziu melhoria de segmentação no cubo limpo. Para valores moderados
-    do fator $\alpha$, as seis faces continuaram separadas, mas o número de
-    arestas diminuiu. Para valores mais elevados, ocorreu fragmentação.
-
-    Também foi testado o $\lambda_3$ diretamente na distância. A configuração
-    original apresentou 6011 arestas e seis componentes. Com $\lambda_3$ e
-    $\alpha=1$, foram obtidas 6008 arestas e seis componentes; com
-    $\alpha=2$, novamente 6008 arestas e seis componentes. Portanto, apesar
-    de $\lambda_3$ apresentar comportamento geométrico interessante próximo
-    às quinas, sua incorporação direta produziu efeito praticamente nulo
-    na conectividade do cubo.
-
-    Por fim, foi investigado um indicador baseado no alinhamento do primeiro
-    autovetor com os eixos cartesianos. Com $\alpha=1$, o CASING manteve seis
-    componentes, mas reduziu significativamente a quantidade de arestas. Com
-    $\alpha=2$, foram obtidas nove componentes, caracterizando fragmentação.
-
-    Com base nesses resultados, nenhuma dessas medidas de PCA foi incorporada
-    à implementação principal. Os experimentos permanecem registrados em
-    arquivos separados para documentar as alternativas investigadas e a
-    justificativa para sua não incorporação.
-
-    \subsection{Próxima avaliação experimental}
-
-    Os resultados atuais foram obtidos principalmente com o cubo sintético.
-    Essa escolha é adequada para verificar o comportamento básico da separação
-    entre faces, mas é insuficiente para concluir sobre a generalização do método.
-
-    Como continuidade, devem ser avaliados outros modelos sintéticos, incluindo
-    objetos com superfícies curvas, regiões de transição geométrica, diferentes
-    densidades de amostragem e níveis de ruído. Também será importante avaliar
-    nuvens de pontos mais próximas de situações reais.
-
-    O objetivo dessa próxima avaliação é verificar se as medidas experimentais
-    de PCA que não apresentaram ganho no cubo continuam sem utilidade em outras
-    geometrias ou se podem apresentar comportamento favorável em cenários nos
-    quais a estrutura local seja mais complexa.
+        Para os descritores integrados à distância ($\mu \in \{SV, \lambda_3, O\}$,
+        onde $O$ mede o desvio do primeiro autovetor aos eixos cartesianos),
+        aplicou-se o fator multiplicativo $1 + \alpha(\mu_a + \mu_b)/2$ com
+        $\alpha \in \{1.0, 2.0\}$. No caso de $SV$, avaliou-se tanto a aplicação
+        global quanto uma versão localizada restrita aos pontos acima do
+        percentil 90 (P90), no cubo limpo (ruído $0.00$) e sob perturbação
+        posicional elevada (ruído $0.10$, com normais analíticas preservadas).
+    \end{enumerate}
 
 % =============================================================================
     \section{Resultados}
+    \label{sec:resultados}
 % =============================================================================
 
     \subsection{Configuração principal no cubo}
 
-    A configuração de referência do CASING utiliza 900 pontos, 150 por face,
-    $\tau=0.85$, $\lambda=10.0$, $\rho=0.0$ e $\epsilon=2.1$.
-
-    A Tabela~\ref{tab:epsilon} resume a investigação do limiar $\epsilon$.
+    A Tabela~\ref{tab:epsilon} apresenta o efeito do limiar $\epsilon$ sobre a
+    conectividade do cubo sintético de 900 pontos ($\tau=0.85$, $\gamma=10.0$,
+    $\rho=0.0$ e semente $1335$).
 
     \begin{table}[ht]
         \centering
@@ -822,24 +693,26 @@
     \end{table}
 
     Com $\epsilon=1.8$, o cubo apresentou sete componentes. A análise por face
-    identificou uma fragmentação em uma das faces, com componentes de 148 e
-    dois pontos. Como não foram observadas conexões entre faces, o problema
-    foi interpretado como falta de conectividade interna e não como falha
-    de separação geométrica.
+    identificou uma fragmentação na Face~3, dividida em uma componente principal
+    de 148 pontos e outra de dois pontos, em uma região localmente mais esparsa.
+    Como não foram observadas conexões entre faces, o problema foi caracterizado
+    como falta de conectividade interna e não como falha de separação geométrica.
 
-    Com $\epsilon=2.1$, cada uma das seis faces passou a formar uma única
-    componente com 150 pontos. O aumento para $\epsilon=2.2$ não alterou
-    esse número de componentes, mas adicionou mais arestas. Dessa forma,
-    $\epsilon=2.1$ foi escolhido como configuração de referência.
+    Com $\epsilon=2.1$, cada uma das seis faces formou exatamente uma componente
+    com 150 pontos, totalizando 5867 arestas e zero arestas \textit{cross-face}.
+    O aumento para $\epsilon=2.2$ manteve as seis componentes e acrescentou mais
+    arestas (6429), sem ganho adicional na segmentação. Assim, $\epsilon=2.1$
+    foi adotado como referência.
 
-    \subsection{Robustez ao ruído}
+    \subsection{Robustez ao ruído nas coordenadas}
 
-    A Tabela~\ref{tab:ruido} apresenta o resultado do teste com ruído gaussiano
-    de desvio padrão $0.01$.
+    A Tabela~\ref{tab:ruido} resume o teste com ruído gaussiano de desvio padrão
+    $0.01$ aplicado às coordenadas dos pontos ($\epsilon=2.1$, mantendo as
+    normais analíticas das faces).
 
     \begin{table}[ht]
         \centering
-        \caption{Resultado do CASING com ruído gaussiano de desvio padrão $0.01$.}
+        \caption{Resultado do CASING com ruído gaussiano nas coordenadas (normais analíticas preservadas, $\epsilon=2.1$).}
         \label{tab:ruido}
         \footnotesize
 
@@ -853,18 +726,20 @@
         \end{tabular*}
     \end{table}
 
-    O ruído aumentou o número de arestas mantidas, mas não provocou aumento
-    no número de componentes nem conexões entre faces. Assim, dentro dessa
-    condição específica, a configuração manteve a segmentação esperada.
+    O ruído posicional aumentou o número de arestas mantidas de 5867 para 6852,
+    mas não provocou fragmentação nem conexões entre faces. Dentro dessa condição
+    específica (perturbação apenas nas posições), a configuração preservou as
+    seis componentes esperadas.
 
     \subsection{Comparação da penalização}
 
-    A Tabela~\ref{tab:penalizacao} resume o experimento com a penalização
-    sigmoide.
+    A Tabela~\ref{tab:penalizacao} compara a penalização binária original
+    \eqref{eq:penalizacao} com a formulação sigmoide ($w=0.05$) sobre o mesmo
+    cubo de referência (semente $1335$, $\epsilon=2.1$).
 
     \begin{table}[ht]
         \centering
-        \caption{Comparação entre a penalização original e a formulação sigmoide.}
+        \caption{Comparação entre a penalização original e a formulação sigmoide ($\epsilon=2.1$, semente $1335$).}
         \label{tab:penalizacao}
         \footnotesize
 
@@ -872,193 +747,165 @@
             \toprule
             \textbf{Configuração} & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
             \midrule
-            Original & 5909 & 6 & 0 \\
-            Sigmoide & 3154 & 12 & 0 \\
+            Original (binária) & 5867 & 6 & 0 \\
+            Sigmoide ($w=0.05$) & 2996 & 11 & 0 \\
             \bottomrule
         \end{tabular*}
     \end{table}
 
-    A formulação sigmoide manteve a separação entre faces, mas reduziu
-    consideravelmente a conectividade interna. O número de componentes
-    passou de seis para doze. Dessa forma, a alteração não apresentou
-    vantagem em relação à penalização original e foi mantida apenas como
-    experimento.
+    Embora ambas as formulações tenham mantido zero conexões \textit{cross-face},
+    a penalização sigmoide reduziu o número de arestas em cerca de 49\% (de 5867
+    para 2996) e elevou o número de componentes de seis para onze. Esse efeito
+    decorre do fato de a sigmoide centrada em $\tau=0.85$ com $w=0.05$ ainda
+    aplicar um fator de penalização de aproximadamente $1.43$ mesmo para normais
+    perfeitamente paralelas ($s(a,b)=1.0$), enfraquecendo a conectividade interna.
+    Por esse motivo, a formulação sigmoide não foi incorporada ao CASING principal.
 
     \subsection{PCA e medidas geométricas locais}
 
-    A análise de PCA mostrou que diferentes medidas possuem comportamentos
-    distintos. A Surface Variation apresentou maior sensibilidade à
-    proximidade das quinas do cubo, enquanto a anisotropia tradicional
-    não apresentou uma tendência igualmente clara.
+    Na análise exploratória dos descritores locais, a anisotropia tradicional
+    \eqref{eq:anisotropia} não exibiu relação clara com a proximidade das regiões
+    de quina do cubo, enquanto a Surface Variation \eqref{eq:surface_variation} e
+    $\lambda_3$ apresentaram valores mais elevados nessas regiões.
 
-    A incorporação de $\lambda_3$ diretamente à distância, entretanto,
-    produziu alterações mínimas na conectividade. A Tabela~\ref{tab:lambda3}
-    apresenta esse resultado.
+    A Tabela~\ref{tab:pca} consolida o impacto da incorporação direta de
+    $\lambda_3$, Surface Variation (global e localizada no percentil 90, com
+    corte $SV \geq 0.0616$) e indicador de orientação do autovetor principal à
+    distância CASING sobre o cubo limpo de referência (semente $1335$,
+    $\epsilon=2.1$).
 
     \begin{table}[ht]
         \centering
-        \caption{Teste de incorporação de $\lambda_3$ à distância CASING.}
-        \label{tab:lambda3}
+        \caption{Incorporação de medidas de PCA à distância CASING no cubo sem ruído ($\epsilon=2.1$, semente $1335$).}
+        \label{tab:pca}
         \footnotesize
 
         \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}
             \toprule
             \textbf{Configuração} & \textbf{Arestas} & \textbf{Componentes} & \textbf{Cross-face} \\
             \midrule
-            CASING original & 6011 & 6 & 0 \\
-            $\lambda_3$, $\alpha=1$ & 6008 & 6 & 0 \\
-            $\lambda_3$, $\alpha=2$ & 6008 & 6 & 0 \\
+            CASING original & 5867 & 6 & 0 \\
+            $\lambda_3$, $\alpha=1.0$ & 5865 & 6 & 0 \\
+            $\lambda_3$, $\alpha=2.0$ & 5861 & 6 & 0 \\
+            SV global, $\alpha=1.0$ & 5721 & 7 & 0 \\
+            SV global, $\alpha=2.0$ & 5582 & 7 & 0 \\
+            SV localizada (P90), $\alpha=1.0$ & 5814 & 7 & 0 \\
+            SV localizada (P90), $\alpha=2.0$ & 5767 & 7 & 0 \\
+            Orientação 1º autov., $\alpha=1.0$ & 4942 & 7 & 0 \\
+            Orientação 1º autov., $\alpha=2.0$ & 4300 & 7 & 0 \\
             \bottomrule
         \end{tabular*}
     \end{table}
 
-    O indicador de orientação do autovetor principal apresentou comportamento
-    semelhante em relação à ausência de ganho. Com $\alpha=1$, foram obtidas
-    5171 arestas e seis componentes. Com $\alpha=2$, o número de componentes
-    aumentou para nove. Isso indica que o aumento da influência do indicador
-    pode comprometer a conectividade das superfícies.
+    Conforme a Tabela~\ref{tab:pca}, a inclusão de $\lambda_3$ produziu efeito
+    praticamente nulo na conectividade (redução de apenas 2 a 6 arestas),
+    mantendo as seis componentes. Já a incorporação de Surface Variation (tanto
+    global quanto localizada em P90) e do indicador de orientação do primeiro
+    autovetor reduziu a conectividade interna e reintroduziu a fragmentação da
+    Face~3 (sete componentes, com divisão $[148, 2]$) já em $\alpha=1.0$.
+
+    Em um teste complementar com perturbação posicional elevada (ruído gaussiano
+    $0.10$ nas coordenadas, mantendo normais analíticas), o CASING original
+    obteve 13923 arestas, seis componentes e zero conexões \textit{cross-face}.
+    Nesse cenário, a Surface Variation global reduziu o grafo para 10202 arestas
+    ($\alpha=1.0$) e 7736 arestas ($\alpha=2.0$), enquanto a versão localizada
+    em P90 (corte $SV \geq 0.2203$) produziu 13329 arestas ($\alpha=1.0$) e
+    12860 arestas ($\alpha=2.0$), todas mantendo seis componentes e zero arestas
+    \textit{cross-face}, sem apresentar melhoria de segmentação sobre o CASING
+    original.
 
     \subsection{Síntese dos resultados}
 
-    Os resultados obtidos até o momento podem ser sintetizados em três
-    observações principais. Primeiro, o CASING principal conseguiu recuperar
-    as seis faces do cubo com $\epsilon=2.1$, sem produzir conexões entre
-    faces nos testes realizados. Segundo, a configuração manteve esse
-    comportamento sob o nível de ruído gaussiano testado. Terceiro, as
-    alternativas experimentais avaliadas posteriormente não apresentaram
-    ganho suficiente para justificar alterações na implementação principal.
+    Os resultados podem ser sintetizados em três observações principais: (i) o
+    CASING principal recuperou as seis faces do cubo com $\epsilon=2.1$, sem
+    conexões \textit{cross-face}; (ii) a configuração manteve as seis componentes
+    nos testes com ruído gaussiano nas coordenadas (com normais analíticas
+    preservadas); e (iii) nenhuma das alternativas experimentais avaliadas
+    (sigmoide e descritores de PCA) trouxe ganho de segmentação que justificasse
+    sua incorporação ao método principal.
 
     \begin{figure}[ht]
         \centering
         \includegraphics[width=\columnwidth]{images/figura3_segmentacao_cubo}
-        \caption{Resultado da segmentação do cubo sintético pelo CASING.}
+        \caption{Resultado da segmentação do cubo sintético pelo CASING ($\epsilon=2.1$, 900 pontos, 5867 arestas e seis componentes conexas correspondentes às faces).}
         \label{fig:segmentacao-cubo}
     \end{figure}
 
-    O resultado visual da segmentação é apresentado na
-    Figura~\ref{fig:segmentacao-cubo}, permitindo complementar a análise
-    quantitativa apresentada nas tabelas.
+    O resultado visual do grafo segmentado é apresentado na
+    Figura~\ref{fig:segmentacao-cubo}, complementando a análise quantitativa das
+    tabelas.
 
 % =============================================================================
     \section{Discussão}
 % =============================================================================
 
-    Os resultados obtidos no cubo sintético fornecem evidência inicial de que
-    a penalização baseada na orientação das normais pode ser utilizada para
-    preservar a separação entre faces com orientações distintas. O fato de
-    $\epsilon=2.1$ produzir seis componentes, sem conexões entre faces, é
-    particularmente relevante porque demonstra simultaneamente conectividade
-    interna e separação entre superfícies no modelo avaliado.
+    Os resultados no cubo sintético fornecem evidência inicial de que a
+    penalização baseada na orientação das normais permite preservar a separação
+    entre faces com orientações distintas enquanto mantém a conectividade interna
+    de cada superfície. A comparação entre $\epsilon=1.8$ e $\epsilon=2.1$ mostra,
+    porém, que a escolha do limiar é sensível a regiões localmente mais esparsas:
+    mesmo sem conexões indevidas entre faces, um limiar restritivo pode fragmentar
+    pequenos grupos de pontos dentro de uma mesma face.
 
-    Entretanto, o resultado com $\epsilon=1.8$ mostra que a escolha do limiar
-    é importante. A configuração inicial produziu uma face fragmentada, mesmo
-    sem produzir conexões indevidas entre faces. A investigação permitiu
-    identificar que o principal problema era a conectividade local de uma região
-    esparsa. O aumento controlado do limiar resolveu a fragmentação sem introduzir
-    conexões entre faces no cubo.
+    Os testes com ruído gaussiano de desvio padrão $0.01$ (e $0.10$ no experimento
+    complementar de Surface Variation) preservaram as seis componentes sem arestas
+    \textit{cross-face}. Contudo, esse resultado deve ser interpretado com cautela,
+    pois o ruído foi aplicado apenas às coordenadas espaciais, mantendo intactas as
+    normais analíticas das faces. Em nuvens de pontos reais, nas quais as normais
+    precisam ser estimadas a partir de vizinhanças ruidosas, erros de estimação e
+    inversões de orientação afetam diretamente o produto escalar
+    \eqref{eq:similaridade_normais} utilizado na penalização \parencite{hackel2016contour}.
 
-    O teste com ruído de desvio padrão $0.01$ também apresentou seis
-    componentes e nenhuma conexão entre faces. Isso constitui uma indicação
-    positiva de robustez a uma pequena perturbação dos pontos, mas não permite
-    afirmar robustez geral a ruído. Níveis maiores de ruído e outras formas
-    de perturbação ainda precisam ser avaliados sistematicamente.
+    As investigações de penalização sigmoide e de PCA cumpriram o papel de avaliar
+    empiricamente possíveis extensões antes de alterar o algoritmo principal. No
+    caso da sigmoide, a ausência de saturação exata em $P=1$ para normais
+    paralelas reduziu drasticamente a conectividade interna e fragmentou o cubo em
+    onze componentes. Nos testes com PCA, embora Surface Variation e $\lambda_3$
+    respondam à proximidade das quinas, sua incorporação multiplicativa ou teve
+    efeito negligenciável ($\lambda_3$) ou reintroduziu fragmentação na Face~3
+    (Surface Variation e orientação do autovetor principal), demonstrando que
+    sensibilidade geométrica isolada não garante ganho de segmentação.
 
-    As investigações de penalização sigmoide e de PCA tiveram papel diferente.
-    Elas foram utilizadas para verificar se seria possível melhorar a formulação
-    do CASING sem alterar indiscriminadamente a estrutura do método. A penalização
-    sigmoide mostrou que uma transição mais suave não necessariamente produz
-    melhor conectividade. Embora tenha preservado a separação entre faces,
-    a redução de arestas foi acompanhada por fragmentação das superfícies.
-
-    Os testes de PCA mostraram que algumas medidas podem ser sensíveis a
-    características geométricas específicas. A Surface Variation e o $\lambda_3$,
-    por exemplo, apresentaram comportamento associado às quinas. Contudo,
-    essa sensibilidade não foi suficiente para produzir melhoria na segmentação
-    quando incorporada diretamente ao CASING. Esse resultado é importante
-    porque evita adicionar uma medida geométrica ao método apenas por ela
-    apresentar correlação visual com determinada característica do modelo.
-
-    O indicador de orientação do autovetor principal apresentou uma limitação
-    semelhante. A utilização de uma influência moderada manteve as seis faces,
-    mas reduziu substancialmente a quantidade de arestas, enquanto uma influência
-    maior produziu fragmentação. Portanto, os resultados atuais não justificam
-    sua inclusão na implementação principal.
-
-    Uma limitação importante da avaliação é o número reduzido de geometrias
-    testadas. O cubo possui uma estrutura extremamente regular, com seis
-    superfícies planas e normais analíticas. Esse cenário é útil para validar
-    o comportamento básico da penalização, mas não representa a variedade
-    de situações encontradas em nuvens de pontos reais.
-
-    Outra limitação está relacionada à estimação das normais. Embora o cubo
-    utilizado nos testes principais possua normais analíticas, aplicações reais
-    dependem de estimativas obtidas a partir da vizinhança dos pontos. Erros
-    nessa estimação podem alterar diretamente o produto escalar utilizado
-    pela penalização. Além disso, trabalhos sobre análise geométrica de nuvens
-    de pontos mostram que ruído, descontinuidades e mudanças locais de orientação
-    podem representar desafios para a identificação de características
-    geométricas \parencite{hackel2016contour}.
-
-    Também é importante destacar que os experimentos de PCA não devem ser
-    interpretados como componentes da versão final do CASING. Eles foram
-    realizados como investigações exploratórias para verificar se medidas
-    geométricas locais poderiam contribuir para o método. Como não houve
-    evidência suficiente de melhoria no cenário avaliado, essas modificações
-    foram descartadas para a implementação principal e mantidas apenas nos
-    arquivos experimentais para registrar o processo de investigação.
-
-    Assim, os resultados devem ser interpretados como evidência preliminar.
-    A próxima fase da investigação deve ampliar a variedade dos modelos,
-    incluindo superfícies curvas, diferentes densidades de amostragem, níveis
-    maiores de ruído e situações com transições geométricas mais complexas.
-    Essa ampliação também permitirá verificar se as medidas de PCA que não
-    apresentaram ganho no cubo podem ser úteis em outros cenários.
+    Além da dependência de normais analíticas nos testes atuais, a principal
+    limitação desta etapa é o uso de uma única geometria sintética regular com
+    faces planas e descontinuidades de $90^\circ$. Esse cenário valida o mecanismo
+    básico da penalização, mas não permite generalizar o comportamento do CASING
+    para superfícies curvas, transições suaves de curvatura, variações acentuadas
+    de densidade ou nuvens de pontos reais. Avaliar esses cenários — incluindo a
+    análise dos diagramas de persistência já produzidos pelo pipeline e a
+    estimação automática de normais sob ruído — constitui o próximo passo natural
+    da pesquisa, permitindo também verificar se os descritores de PCA podem ser
+    úteis em geometrias mais complexas.
 
 % =============================================================================
     \section{Conclusão}
 % =============================================================================
 
-    Este trabalho apresentou a implementação do CASING como uma extensão do
-    SING para segmentação de nuvens de pontos tridimensionais. A principal
-    modificação consiste na incorporação de uma penalização baseada na
-    orientação das normais ao critério de distância utilizado na construção
-    do grafo de vizinhança.
+    Este trabalho apresentou a implementação e a avaliação inicial do CASING como
+    uma extensão do SING para segmentação de nuvens de pontos 3D, incorporando uma
+    penalização baseada na orientação das normais ao critério de distância do
+    grafo de vizinhança.
 
-    A avaliação inicial foi realizada sobre um cubo sintético com 900 pontos,
-    distribuídos em seis faces. A configuração inicial com $\epsilon=1.8$
-    produziu sete componentes devido à fragmentação de uma das faces. Após
-    a análise da conectividade, o valor $\epsilon=2.1$ foi adotado por
-    produzir seis componentes, uma por face, sem conexões entre faces.
-    Essa configuração também preservou as seis componentes no teste com
-    ruído gaussiano de desvio padrão $0.01$.
+    Sobre o cubo sintético de 900 pontos (semente $1335$), a configuração com
+    $\epsilon=2.1$, $\tau=0.85$, $\gamma=10.0$ e $\rho=0.0$ recuperou exatamente
+    as seis faces como componentes conexas (5867 arestas e zero conexões
+    \textit{cross-face}), eliminando a fragmentação observada em $\epsilon=1.8$ e
+    mantendo a separação sob ruído posicional de $0.01$ com normais analíticas
+    preservadas. As variantes experimentais testadas — penalização sigmoide e
+    medidas derivadas de PCA ($\lambda_3$, Surface Variation global/localizada e
+    orientação do autovetor principal) — não apresentaram melhoria de segmentação
+    nesse cenário e permaneceram separadas em scripts experimentais como registro
+    da investigação.
 
-    Além da configuração principal, foram investigadas alternativas para a
-    penalização e para a incorporação de informações geométricas locais.
-    A penalização sigmoide aumentou a fragmentação e, por isso, não foi
-    incorporada. A análise por PCA mostrou que Surface Variation e $\lambda_3$
-    possuem comportamento geométrico interessante em determinadas regiões,
-    mas sua incorporação direta não apresentou ganho de segmentação no cubo.
-    A orientação do autovetor principal também não apresentou vantagem
-    suficiente e chegou a provocar fragmentação com influência maior.
-
-    Dessa forma, a implementação principal do CASING permanece baseada na
-    penalização original por orientação das normais. As alternativas
-    investigadas permanecem documentadas nos respectivos arquivos experimentais,
-    servindo como registro das hipóteses testadas e das evidências utilizadas
-    para decidir pela sua não incorporação.
-
-    Como continuidade, é necessário ampliar a avaliação para outras geometrias,
-    incluindo superfícies curvas, diferentes densidades de amostragem,
-    maiores níveis de ruído e nuvens de pontos mais próximas de dados reais.
-    Também será importante avaliar de forma mais sistemática a influência da
-    estimação das normais e verificar se alguma das medidas de PCA pode
-    apresentar utilidade em cenários nos quais o cubo não seja representativo.
+    Como trabalhos futuros, pretende-se ampliar a avaliação para modelos com
+    superfícies curvas, diferentes densidades de amostragem, nuvens de pontos
+    reais, estimação de normais sob diferentes níveis de ruído e exploração
+    quantitativa dos diagramas de persistência gerados via GUDHI.
 
 % =============================================================================
 % REFERÊNCIAS
 % =============================================================================
 
-    \balance
     \printbibliography[title={Referências}]
 
 \end{document}

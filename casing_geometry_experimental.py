@@ -281,7 +281,8 @@ from scipy.spatial import cKDTree
 
 def computeCASINGDistances(points: np.ndarray, normals: np.ndarray, density: float = 0.0,
                            threshold: float = 0.85, penalty_val: float = 10.0,
-                           write: bool = False, filename: str = ""):
+                           write: bool = False, filename: str = "",
+                           debug_face3: bool = False):
     """
     Implementação da métrica CASING utilizada durante os
     experimentos da Etapa 2.
@@ -309,45 +310,47 @@ def computeCASINGDistances(points: np.ndarray, normals: np.ndarray, density: flo
     # ============================================================
     #
     # Este bloco foi utilizado para investigar a fragmentação
-    # encontrada com epsilon = 1.8.
+    # encontrada com epsilon = 1.8 no cubo sintético de 900 pontos.
     #
-    # Ele não altera a métrica.
+    # Ele não altera a métrica e só é executado quando debug_face3=True
+    # e há pontos suficientes para a Face 3 (índices 450..599).
     # ============================================================
 
-    debug_indices = [451, 560, 502]
+    if debug_face3 and n_points >= 600:
+        debug_indices = [451, 560, 502]
 
-    print("\n[ANÁLISE DA DISTRIBUIÇÃO NN - FACE 3]")
+        print("\n[ANÁLISE DA DISTRIBUIÇÃO NN - FACE 3]")
 
-    face3_nn = nn[450:600]
+        face3_nn = nn[450:600]
 
-    print(f"-> Mínimo:   {np.min(face3_nn):.6f}")
-    print(f"-> Máximo:   {np.max(face3_nn):.6f}")
-    print(f"-> Média:    {np.mean(face3_nn):.6f}")
-    print(f"-> Mediana:  {np.median(face3_nn):.6f}")
-    print(f"-> P25:      {np.percentile(face3_nn, 25):.6f}")
-    print(f"-> P75:      {np.percentile(face3_nn, 75):.6f}")
-    print(f"-> P90:      {np.percentile(face3_nn, 90):.6f}")
-    print(f"-> P95:      {np.percentile(face3_nn, 95):.6f}")
+        print(f"-> Mínimo:   {np.min(face3_nn):.6f}")
+        print(f"-> Máximo:   {np.max(face3_nn):.6f}")
+        print(f"-> Média:    {np.mean(face3_nn):.6f}")
+        print(f"-> Mediana:  {np.median(face3_nn):.6f}")
+        print(f"-> P25:      {np.percentile(face3_nn, 25):.6f}")
+        print(f"-> P75:      {np.percentile(face3_nn, 75):.6f}")
+        print(f"-> P90:      {np.percentile(face3_nn, 90):.6f}")
+        print(f"-> P95:      {np.percentile(face3_nn, 95):.6f}")
 
-    small_nn = np.argsort(face3_nn)[:10]
+        small_nn = np.argsort(face3_nn)[:10]
 
-    print("\n-> 10 menores NN da Face 3:")
+        print("\n-> 10 menores NN da Face 3:")
 
-    for local_idx in small_nn:
-        global_idx = 450 + local_idx
+        for local_idx in small_nn:
+            global_idx = 450 + local_idx
 
-        print(
-            f"   Ponto {global_idx}: "
-            f"NN={nn[global_idx]:.6f}"
-        )
+            print(
+                f"   Ponto {global_idx}: "
+                f"NN={nn[global_idx]:.6f}"
+            )
 
-    print("\n[DEBUG NN]")
+        print("\n[DEBUG NN]")
 
-    for idx in debug_indices:
-        print(
-            f"-> Ponto {idx}: "
-            f"NN = {nn[idx]:.6f}"
-        )
+        for idx in debug_indices:
+            print(
+                f"-> Ponto {idx}: "
+                f"NN = {nn[idx]:.6f}"
+            )
 
     # ============================================================
     # 3. Construção da matriz CASING
@@ -380,10 +383,12 @@ def computeCASINGDistances(points: np.ndarray, normals: np.ndarray, density: flo
                     ) ** density
 
             # Fórmula CASING.
+            denom = nn[i] + nn[j]
             distance = (
-                (euclidean_dist * penalty)
-                / (nn[i] + nn[j])
-            ) * density_factor
+                ((euclidean_dist * penalty) / denom) * density_factor
+                if denom > 1e-12
+                else 0.0
+            )
 
             dist_mat[i][j] = distance
             dist_mat[j][i] = distance

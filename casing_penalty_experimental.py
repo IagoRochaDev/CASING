@@ -58,6 +58,7 @@ RESULTADO DO EXPERIMENTO
 ------------------------
 Com:
 
+    seed = 1335
     epsilon = 2.1
     threshold = 0.85
     penalty = 10.0
@@ -65,13 +66,13 @@ Com:
 
 a penalidade sigmoide produziu:
 
-    3154 arestas
-    12 componentes
+    2996 arestas
+    11 componentes
     0 arestas entre faces diferentes
 
 enquanto a formulação original produziu:
 
-    5909 arestas
+    5867 arestas
     6 componentes
     0 arestas entre faces diferentes
 
@@ -91,20 +92,20 @@ A penalidade binária permanece como referência para a Etapa 3.
 ======================================================================
 """
 
+import random
 import numpy as np
-import open3d as o3d
 from scipy.spatial import cKDTree
-from scipy.sparse.csgraph import connected_components
 
 from input import generateCubePointCloud
 from casing_geometry import computeCASINGDistances
-from main import extractSINGEdges
+from experimental_utils import evaluate_casing_graph, count_cross_face_edges
 
 
 # ======================================================================
 # CONFIGURAÇÃO DO EXPERIMENTO
 # ======================================================================
 
+SEED = 1335
 POINTS_PER_FACE = 150
 
 EPSILON = 2.1
@@ -123,7 +124,8 @@ def computeSigmoidPenalty(
     dot_product,
     threshold=0.85,
     penalty_val=10.0,
-    transition_width=0.05
+    transition_width=0.05,
+    normalize=False
 ):
     """
     Calcula uma penalidade contínua baseada em uma função sigmoide.
@@ -142,6 +144,9 @@ def computeSigmoidPenalty(
         penalty =
             penalty_val - sigmoid * (penalty_val - 1)
 
+    Quando normalize=True, reescala a sigmoide no intervalo [-1, 1]
+    para [0, 1], garantindo penalty(1.0) = 1.0 e penalty(-1.0) = penalty_val.
+
     Parâmetros
     ----------
     dot_product : float
@@ -155,6 +160,9 @@ def computeSigmoidPenalty(
 
     transition_width : float
         Controla a largura da região de transição.
+
+    normalize : bool
+        Se True, normaliza a sigmoide no domínio [-1, 1] para [0, 1].
 
     Retorno
     -------
@@ -177,6 +185,13 @@ def computeSigmoidPenalty(
         / (1.0 + np.exp(-x))
     )
 
+    if normalize:
+        s_min = 1.0 / (1.0 + np.exp(-((-1.0 - threshold) / transition_width)))
+        s_max = 1.0 / (1.0 + np.exp(-((1.0 - threshold) / transition_width)))
+        span = s_max - s_min
+        if span > 1e-12:
+            sigmoid = (sigmoid - s_min) / span
+
     penalty = (
         penalty_val
         - sigmoid * (penalty_val - 1.0)
@@ -191,7 +206,8 @@ def computeSigmoidPenalty(
 
 def analyzePenaltyFunction():
     """
-    Exibe valores de referência da penalidade sigmoide.
+    Exibe valores de referência da penalidade sigmoide (sem e com
+    normalização no domínio [-1, 1]).
 
     Esta análise é realizada antes da aplicação da penalidade
     no grafo CASING para verificar o comportamento da função
@@ -224,12 +240,22 @@ def analyzePenaltyFunction():
             dot,
             threshold=THRESHOLD,
             penalty_val=PENALTY_VAL,
-            transition_width=SIGMOID_WIDTH
+            transition_width=SIGMOID_WIDTH,
+            normalize=False
+        )
+
+        penalty_norm = computeSigmoidPenalty(
+            dot,
+            threshold=THRESHOLD,
+            penalty_val=PENALTY_VAL,
+            transition_width=SIGMOID_WIDTH,
+            normalize=True
         )
 
         print(
             f"-> dot = {dot:5.2f} | "
-            f"penalty = {penalty:.4f}"
+            f"penalty = {penalty:.4f} | "
+            f"penalty (normalizada) = {penalty_norm:.4f}"
         )
 
 
@@ -242,7 +268,8 @@ def computeCASINGDistancesSigmoid(
     normals,
     density=0.0,
     threshold=0.85,
-    penalty_val=10.0
+    penalty_val=10.0,
+    normalize=False
 ):
     """
     Versão experimental do cálculo das distâncias CASING.
@@ -295,12 +322,14 @@ def computeCASINGDistancesSigmoid(
         nn[i] = distances[1]
 
     # --------------------------------------------------------------
-    # Cálculo das distâncias CASING
+    # Cálculo das distâncias CASING (triangular inferior compatível
+    # com casing_geometry.py e Gudhi)
     # --------------------------------------------------------------
 
     for i in range(n_points):
+        dists = []
 
-        for j in range(i + 1, n_points):
+        for j in range(i):
 
             euclidean_distance = np.linalg.norm(
                 points[i] - points[j]
@@ -325,19 +354,21 @@ def computeCASINGDistancesSigmoid(
                 dot_product,
                 threshold=threshold,
                 penalty_val=penalty_val,
-                transition_width=SIGMOID_WIDTH
+                transition_width=SIGMOID_WIDTH,
+                normalize=normalize
             )
 
             # ------------------------------------------------------
-            # Fator de densidade
+            # Fator de densidade (SING/CASING original)
             # ------------------------------------------------------
 
-            density_factor = (
-                (1.0 / euclidean_distance)
-                ** density
-                if density != 0.0
-                else 1.0
-            )
+            density_factor = 1.0
+            if density > 0.0:
+                min_nn = min(nn[i], nn[j])
+                if min_nn > 1e-12:
+                    density_factor = (
+                        max(nn[i], nn[j]) / min_nn
+                    ) ** density
 
             # ------------------------------------------------------
             # Distância CASING
@@ -346,15 +377,19 @@ def computeCASINGDistancesSigmoid(
             # Somente a penalidade foi modificada.
             # ------------------------------------------------------
 
+            denom = nn[i] + nn[j]
             casing_distance = (
-                (euclidean_distance * penalty)
-                / (nn[i] + nn[j])
-            ) * density_factor
+                ((euclidean_distance * penalty) / denom) * density_factor
+                if denom > 1e-12
+                else 0.0
+            )
 
             dist_mat[i, j] = casing_distance
             dist_mat[j, i] = casing_distance
 
-            lower_tri.append(casing_distance)
+            dists.append(casing_distance)
+
+        lower_tri.append(dists)
 
     return dist_mat, lower_tri
 
@@ -372,43 +407,21 @@ def analyzeCasing(
     Analisa a conectividade produzida pelo CASING.
 
     Retorna:
-
     - arestas mantidas;
     - matriz de adjacência;
     - número de componentes;
     - labels das componentes.
     """
-
-    edges, adj_mat = extractSINGEdges(
+    edges, adj_mat, n_components, labels = evaluate_casing_graph(
         dist_mat,
         epsilon=epsilon
     )
 
-    n_components, labels = connected_components(
-        csgraph=adj_mat,
-        directed=False,
-        return_labels=True
-    )
+    print(f"-> Epsilon de corte: {epsilon}")
+    print(f"-> Arestas mantidas: {len(edges)}")
+    print(f"-> Componentes/Faces identificadas: {n_components}")
 
-    print(
-        f"-> Epsilon de corte: {epsilon}"
-    )
-
-    print(
-        f"-> Arestas mantidas: {len(edges)}"
-    )
-
-    print(
-        f"-> Componentes/Faces identificadas: "
-        f"{n_components}"
-    )
-
-    return (
-        edges,
-        adj_mat,
-        n_components,
-        labels
-    )
+    return edges, adj_mat, n_components, labels
 
 
 # ======================================================================
@@ -422,32 +435,11 @@ def analyzeCrossFaceEdges(
     """
     Verifica quantas arestas conectam pontos pertencentes
     a faces diferentes do cubo sintético.
-
-    Cada bloco de pontos possui points_per_face pontos.
-
-    Para o cubo sintético:
-
-        Face 0 -> pontos 0   até 149
-        Face 1 -> pontos 150 até 299
-        Face 2 -> pontos 300 até 449
-        Face 3 -> pontos 450 até 599
-        Face 4 -> pontos 600 até 749
-        Face 5 -> pontos 750 até 899
     """
-
-    cross_face_edges = 0
-
-    for edge in edges:
-
-        i, j = edge
-
-        face_i = i // points_per_face
-        face_j = j // points_per_face
-
-        if face_i != face_j:
-
-            cross_face_edges += 1
-
+    _, cross_face_edges = count_cross_face_edges(
+        edges,
+        points_per_face=points_per_face
+    )
     return cross_face_edges
 
 
@@ -535,7 +527,7 @@ def comparePenalties(
     )
 
     # ==============================================================
-    # CASING EXPERIMENTAL
+    # CASING EXPERIMENTAL — SIGMOIDE (NÃO NORMALIZADA)
     # ==============================================================
 
     print("\n" + "-" * 60)
@@ -547,7 +539,8 @@ def comparePenalties(
         normals,
         density=density,
         threshold=threshold,
-        penalty_val=penalty_val
+        penalty_val=penalty_val,
+        normalize=False
     )
 
     (
@@ -572,6 +565,44 @@ def comparePenalties(
     )
 
     # ==============================================================
+    # CASING EXPERIMENTAL — SIGMOIDE NORMALIZADA EM [-1, 1]
+    # ==============================================================
+
+    print("\n" + "-" * 60)
+    print("CASING EXPERIMENTAL — PENALIDADE SIGMOIDE NORMALIZADA")
+    print("-" * 60)
+
+    sigmoid_norm_dist_mat, _ = computeCASINGDistancesSigmoid(
+        points,
+        normals,
+        density=density,
+        threshold=threshold,
+        penalty_val=penalty_val,
+        normalize=True
+    )
+
+    (
+        sigmoid_norm_edges,
+        sigmoid_norm_adj_mat,
+        sigmoid_norm_components,
+        sigmoid_norm_labels
+    ) = analyzeCasing(
+        sigmoid_norm_dist_mat,
+        points_per_face=POINTS_PER_FACE,
+        epsilon=epsilon
+    )
+
+    sigmoid_norm_cross_face = analyzeCrossFaceEdges(
+        sigmoid_norm_edges,
+        points_per_face=POINTS_PER_FACE
+    )
+
+    print(
+        f"-> Arestas entre faces diferentes: "
+        f"{sigmoid_norm_cross_face}"
+    )
+
+    # ==============================================================
     # RESUMO
     # ==============================================================
 
@@ -590,6 +621,11 @@ def comparePenalties(
     )
 
     print(
+        f"-> Penalidade sigmoide normalizada: "
+        f"{len(sigmoid_norm_edges)} conexões"
+    )
+
+    print(
         f"-> Componentes — binária: "
         f"{original_components}"
     )
@@ -600,6 +636,11 @@ def comparePenalties(
     )
 
     print(
+        f"-> Componentes — sigmoide normalizada: "
+        f"{sigmoid_norm_components}"
+    )
+
+    print(
         f"-> Arestas entre faces — binária: "
         f"{original_cross_face}"
     )
@@ -607,6 +648,11 @@ def comparePenalties(
     print(
         f"-> Arestas entre faces — sigmoide: "
         f"{sigmoid_cross_face}"
+    )
+
+    print(
+        f"-> Arestas entre faces — sigmoide normalizada: "
+        f"{sigmoid_norm_cross_face}"
     )
 
     # ==============================================================
@@ -739,6 +785,9 @@ def main():
     # --------------------------------------------------------------
     # Geração do cubo sintético
     # --------------------------------------------------------------
+
+    random.seed(SEED)
+    np.random.seed(SEED)
 
     points, normals, pcd = generateCubePointCloud(
         n_points_per_face=POINTS_PER_FACE

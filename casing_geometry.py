@@ -1,7 +1,5 @@
 import numpy as np
-import open3d as o3d
 from scipy.spatial import cKDTree
-from utils import prepare_casing_normals
 
 
 def computeCASINGDistances(points: np.ndarray, normals: np.ndarray, density: float = 0.0,
@@ -43,7 +41,8 @@ def computeCASINGDistances(points: np.ndarray, normals: np.ndarray, density: flo
                     density_factor = (max(nn[i], nn[j]) / min_nn) ** density
 
             # Fórmula CASING
-            distance = ((euclidean_dist * penalty) / (nn[i] + nn[j])) * density_factor
+            denom = nn[i] + nn[j]
+            distance = ((euclidean_dist * penalty) / denom) * density_factor if denom > 1e-12 else 0.0
             dist_mat[i][j] = distance
             dist_mat[j][i] = distance
             dists.append(distance)
