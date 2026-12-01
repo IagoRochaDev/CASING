@@ -6,7 +6,12 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 
 # Arquitetura modular preservada idêntica ao projeto original SING:
-from input import readPointCloud, generateCubePointCloud
+from input import (
+    AVAILABLE_SHAPES,
+    generateShapePointCloud,
+    normalize_shape_name,
+    readPointCloud,
+)
 from casing_geometry_experimental import computeCASINGDistances
 from compare import compute_persistence_diagram
 from draw import drawPointCloudClusters
@@ -511,13 +516,34 @@ def main():
     )
 
     parser.add_argument(
+        "--shape",
+        type=normalize_shape_name,
+        default="cube",
+        choices=AVAILABLE_SHAPES,
+        help=(
+            "Modelo 3D sintético a gerar quando --filename não for informado "
+            "(padrão: cube; aceita aliases em português como cubo, cubo4d, "
+            "esfera, cilindro, gato, galinha, peixe, etc.)"
+        )
+    )
+
+    parser.add_argument(
         "--pointsPerFace",
         type=int,
         default=150,
         help=(
-            "Número de pontos por face para "
-            "o modelo do cubo "
-            "(padrão: 150 = 900 pontos)"
+            "Número de pontos por face para figuras poliédricas "
+            "(padrão: 150 = 900 pontos no cubo)"
+        )
+    )
+
+    parser.add_argument(
+        "--numPoints",
+        type=int,
+        default=None,
+        help=(
+            "Número total de pontos para a figura gerada "
+            "(opcional; sobrescreve a derivação por --pointsPerFace)"
         )
     )
 
@@ -591,6 +617,10 @@ def main():
     )
 
     args = parser.parse_args()
+    if args.pointsPerFace < 1:
+        parser.error("--pointsPerFace deve ser maior ou igual a 1.")
+    if args.numPoints is not None and args.numPoints < 1:
+        parser.error("--numPoints deve ser maior ou igual a 1.")
 
     random.seed(1335)
     np.random.seed(1335)
@@ -609,11 +639,20 @@ def main():
 
     else:
 
-        points, normals, pcd = generateCubePointCloud(
+        points, normals, pcd = generateShapePointCloud(
+            shape=args.shape,
             n_points_per_face=args.pointsPerFace,
+            num_points=args.numPoints,
             noise_std=args.noise
         )
-        points_per_face = args.pointsPerFace
+        if args.shape == "cube":
+            points_per_face = (
+                max(1, args.numPoints // 6)
+                if args.numPoints is not None
+                else args.pointsPerFace
+            )
+        else:
+            points_per_face = None
 
     processPointCloud(
         points,

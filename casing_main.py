@@ -175,7 +175,7 @@ def main():
     parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)")
     parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 2.1)")
     parser.add_argument("--density", type=float, default=0.0, help="Expoente de densidade herdado do SING (padrão: 0.0)")
-    parser.add_argument("--threshold", type=float, default=0.5, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
+    parser.add_argument("--threshold", type=float, default=0.85, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
     parser.add_argument("--penalty", type=float, default=10.0, help="Fator de penalidade para quinas/arestas vivas (padrão: 10.0)")
     parser.add_argument("--showNormals", action="store_true", help="Exibe os vetores normais na janela 3D do Open3D")
     parser.add_argument("--noDraw", action="store_true", help="Desativa a janela gráfica 3D do Open3D")

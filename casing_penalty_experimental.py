@@ -92,11 +92,18 @@ A penalidade binária permanece como referência para a Etapa 3.
 ======================================================================
 """
 
+import argparse
 import random
 import numpy as np
 from scipy.spatial import cKDTree
 
-from input import generateCubePointCloud
+from input import (
+    AVAILABLE_SHAPES,
+    generateShapePointCloud,
+    normalize_shape_name,
+    readPointCloud,
+)
+from utils import prepare_casing_normals, add_gaussian_noise
 from casing_geometry import computeCASINGDistances
 from experimental_utils import evaluate_casing_graph, count_cross_face_edges
 
@@ -453,7 +460,8 @@ def comparePenalties(
     epsilon=2.1,
     density=0.0,
     threshold=0.85,
-    penalty_val=10.0
+    penalty_val=10.0,
+    points_per_face: int | None = POINTS_PER_FACE
 ):
     """
     Compara a penalidade binária original com a penalidade
@@ -512,19 +520,20 @@ def comparePenalties(
         original_labels
     ) = analyzeCasing(
         original_dist_mat,
-        points_per_face=POINTS_PER_FACE,
         epsilon=epsilon
     )
 
-    original_cross_face = analyzeCrossFaceEdges(
-        original_edges,
-        points_per_face=POINTS_PER_FACE
+    original_cross_face = (
+        analyzeCrossFaceEdges(original_edges, points_per_face=points_per_face)
+        if points_per_face is not None
+        else None
     )
 
-    print(
-        f"-> Arestas entre faces diferentes: "
-        f"{original_cross_face}"
-    )
+    if original_cross_face is not None:
+        print(
+            f"-> Arestas entre faces diferentes: "
+            f"{original_cross_face}"
+        )
 
     # ==============================================================
     # CASING EXPERIMENTAL — SIGMOIDE (NÃO NORMALIZADA)
@@ -550,19 +559,20 @@ def comparePenalties(
         sigmoid_labels
     ) = analyzeCasing(
         sigmoid_dist_mat,
-        points_per_face=POINTS_PER_FACE,
         epsilon=epsilon
     )
 
-    sigmoid_cross_face = analyzeCrossFaceEdges(
-        sigmoid_edges,
-        points_per_face=POINTS_PER_FACE
+    sigmoid_cross_face = (
+        analyzeCrossFaceEdges(sigmoid_edges, points_per_face=points_per_face)
+        if points_per_face is not None
+        else None
     )
 
-    print(
-        f"-> Arestas entre faces diferentes: "
-        f"{sigmoid_cross_face}"
-    )
+    if sigmoid_cross_face is not None:
+        print(
+            f"-> Arestas entre faces diferentes: "
+            f"{sigmoid_cross_face}"
+        )
 
     # ==============================================================
     # CASING EXPERIMENTAL — SIGMOIDE NORMALIZADA EM [-1, 1]
@@ -588,19 +598,20 @@ def comparePenalties(
         sigmoid_norm_labels
     ) = analyzeCasing(
         sigmoid_norm_dist_mat,
-        points_per_face=POINTS_PER_FACE,
         epsilon=epsilon
     )
 
-    sigmoid_norm_cross_face = analyzeCrossFaceEdges(
-        sigmoid_norm_edges,
-        points_per_face=POINTS_PER_FACE
+    sigmoid_norm_cross_face = (
+        analyzeCrossFaceEdges(sigmoid_norm_edges, points_per_face=points_per_face)
+        if points_per_face is not None
+        else None
     )
 
-    print(
-        f"-> Arestas entre faces diferentes: "
-        f"{sigmoid_norm_cross_face}"
-    )
+    if sigmoid_norm_cross_face is not None:
+        print(
+            f"-> Arestas entre faces diferentes: "
+            f"{sigmoid_norm_cross_face}"
+        )
 
     # ==============================================================
     # RESUMO
@@ -640,20 +651,21 @@ def comparePenalties(
         f"{sigmoid_norm_components}"
     )
 
-    print(
-        f"-> Arestas entre faces — binária: "
-        f"{original_cross_face}"
-    )
+    if points_per_face is not None:
+        print(
+            f"-> Arestas entre faces — binária: "
+            f"{original_cross_face}"
+        )
 
-    print(
-        f"-> Arestas entre faces — sigmoide: "
-        f"{sigmoid_cross_face}"
-    )
+        print(
+            f"-> Arestas entre faces — sigmoide: "
+            f"{sigmoid_cross_face}"
+        )
 
-    print(
-        f"-> Arestas entre faces — sigmoide normalizada: "
-        f"{sigmoid_norm_cross_face}"
-    )
+        print(
+            f"-> Arestas entre faces — sigmoide normalizada: "
+            f"{sigmoid_norm_cross_face}"
+        )
 
     # ==============================================================
     # CONCLUSÃO EXPERIMENTAL
@@ -663,7 +675,11 @@ def comparePenalties(
     print("CONCLUSÃO EXPERIMENTAL")
     print("=" * 60)
 
-    if sigmoid_cross_face > original_cross_face:
+    if (
+        original_cross_face is not None
+        and sigmoid_cross_face is not None
+        and sigmoid_cross_face > original_cross_face
+    ):
 
         print(
             "-> A penalidade sigmoide criou mais conexões "
@@ -672,7 +688,7 @@ def comparePenalties(
 
         print(
             "-> Isso indica perda de separação geométrica "
-            "entre as faces do cubo."
+            "entre as faces."
         )
 
         print(
@@ -706,7 +722,10 @@ def comparePenalties(
 
     elif (
         sigmoid_components == original_components
-        and sigmoid_cross_face == original_cross_face
+        and (
+            original_cross_face is None
+            or sigmoid_cross_face == original_cross_face
+        )
         and len(sigmoid_edges) > len(original_edges)
     ):
 
@@ -740,68 +759,133 @@ def comparePenalties(
 
 def main():
 
+    parser = argparse.ArgumentParser(
+        description="CASING — Etapa 3: Comparação entre penalidade binária e sigmoide."
+    )
+    parser.add_argument(
+        "--filename",
+        type=str,
+        default=None,
+        help="Caminho para o arquivo da nuvem de pontos (.ply, .pcd, .xyz)",
+    )
+    parser.add_argument(
+        "--shape",
+        type=normalize_shape_name,
+        default="cube",
+        choices=AVAILABLE_SHAPES,
+        help=(
+            "Modelo 3D sintético a gerar quando --filename não for informado "
+            "(padrão: cube; aceita aliases em português como cubo, cubo4d, "
+            "esfera, cilindro, gato, galinha, peixe, etc.)"
+        ),
+    )
+    parser.add_argument(
+        "--pointsPerFace",
+        type=int,
+        default=POINTS_PER_FACE,
+        help=f"Número de pontos por face para figuras poliédricas (padrão: {POINTS_PER_FACE})",
+    )
+    parser.add_argument(
+        "--numPoints",
+        type=int,
+        default=None,
+        help="Número total de pontos para a figura gerada (opcional; sobrescreve --pointsPerFace)",
+    )
+    parser.add_argument(
+        "--noise",
+        type=float,
+        default=0.0,
+        help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)",
+    )
+    parser.add_argument(
+        "--epsilon",
+        type=float,
+        default=EPSILON,
+        help=f"Limiar epsilon do grafo CASING (padrão: {EPSILON})",
+    )
+    parser.add_argument(
+        "--density",
+        type=float,
+        default=DENSITY,
+        help=f"Expoente de densidade herdado do SING (padrão: {DENSITY})",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=THRESHOLD,
+        help=f"Threshold do produto escalar para descontinuidade normal (padrão: {THRESHOLD})",
+    )
+    parser.add_argument(
+        "--penalty",
+        type=float,
+        default=PENALTY_VAL,
+        help=f"Fator de penalidade máxima (padrão: {PENALTY_VAL})",
+    )
+
+    args = parser.parse_args()
+    if args.pointsPerFace < 1:
+        parser.error("--pointsPerFace deve ser maior ou igual a 1.")
+    if args.numPoints is not None and args.numPoints < 1:
+        parser.error("--numPoints deve ser maior ou igual a 1.")
+
     print("\n" + "=" * 60)
     print("CASING — ETAPA 3")
     print("PENALIDADE SIGMOIDE — EXPERIMENTO")
     print("=" * 60)
 
     print("\nConfiguração:")
+    if args.filename:
+        print(f"-> Arquivo: {args.filename}")
+    else:
+        print(f"-> Figura: {args.shape}")
+        print(f"-> Pontos por face: {args.pointsPerFace}")
+        if args.numPoints is not None:
+            print(f"-> Total de pontos solicitado: {args.numPoints}")
 
-    print(
-        f"-> Cubo: "
-        f"{POINTS_PER_FACE * 6} pontos"
-    )
-
-    print(
-        f"-> Pontos por face: "
-        f"{POINTS_PER_FACE}"
-    )
-
-    print(
-        f"-> Epsilon: "
-        f"{EPSILON}"
-    )
-
-    print(
-        f"-> Density: "
-        f"{DENSITY}"
-    )
-
-    print(
-        f"-> Threshold original: "
-        f"{THRESHOLD}"
-    )
-
-    print(
-        f"-> Penalty: "
-        f"{PENALTY_VAL}"
-    )
-
-    print(
-        f"-> Transição sigmoide: "
-        f"{SIGMOID_WIDTH}"
-    )
+    print(f"-> Ruído: {args.noise}")
+    print(f"-> Epsilon: {args.epsilon}")
+    print(f"-> Density: {args.density}")
+    print(f"-> Threshold original: {args.threshold}")
+    print(f"-> Penalty: {args.penalty}")
+    print(f"-> Transição sigmoide: {SIGMOID_WIDTH}")
 
     # --------------------------------------------------------------
-    # Geração do cubo sintético
+    # Geração ou carregamento da nuvem de pontos
     # --------------------------------------------------------------
 
     random.seed(SEED)
     np.random.seed(SEED)
 
-    points, normals, pcd = generateCubePointCloud(
-        n_points_per_face=POINTS_PER_FACE
-    )
+    uniform_face_shapes = {"cube", "tetrahedron", "pyramid", "octahedron", "prism", "l_block"}
 
-    print(
-        f"Cubo 3D sintético gerado: "
-        f"{len(points)} pontos "
-        f"({POINTS_PER_FACE} por face)."
-    )
+    if args.filename:
+        points, normals, pcd = readPointCloud(args.filename)
+        if args.noise > 0.0:
+            pcd = add_gaussian_noise(pcd, std_dev=args.noise)
+            points = np.asarray(pcd.points)
+        if len(normals) == 0:
+            pcd = prepare_casing_normals(pcd, k_neighbors=15)
+            normals = np.asarray(pcd.normals)
+        points_per_face = None
+    else:
+        points, normals, pcd = generateShapePointCloud(
+            shape=args.shape,
+            n_points_per_face=args.pointsPerFace,
+            num_points=args.numPoints,
+            noise_std=args.noise,
+        )
+        if args.shape == "cube":
+            points_per_face = (
+                max(1, args.numPoints // 6)
+                if args.numPoints is not None
+                else args.pointsPerFace
+            )
+        elif args.shape in uniform_face_shapes and args.numPoints is None:
+            points_per_face = args.pointsPerFace
+        else:
+            points_per_face = None
 
-    print(
-        "\n-> Normais fornecidas pelo cubo sintético."
-    )
+    print(f"\n-> Total de pontos carregados/gerados: {len(points)}.")
 
     # --------------------------------------------------------------
     # Análise isolada da penalidade
@@ -816,10 +900,11 @@ def main():
     comparePenalties(
         points,
         normals,
-        epsilon=EPSILON,
-        density=DENSITY,
-        threshold=THRESHOLD,
-        penalty_val=PENALTY_VAL
+        epsilon=args.epsilon,
+        density=args.density,
+        threshold=args.threshold,
+        penalty_val=args.penalty,
+        points_per_face=points_per_face,
     )
 
 
