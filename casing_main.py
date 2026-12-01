@@ -5,7 +5,12 @@ import open3d as o3d
 from scipy.sparse.csgraph import connected_components
 
 # Arquitetura modular preservada idêntica ao projeto original SING:
-from input import readPointCloud, generateCubePointCloud
+from input import (
+    AVAILABLE_SHAPES,
+    generateShapePointCloud,
+    normalize_shape_name,
+    readPointCloud,
+)
 from casing_geometry import computeCASINGDistances
 from main import extractSINGEdges
 from compare import compute_persistence_diagram
@@ -158,16 +163,29 @@ def processPointCloud(points: np.ndarray, normals: np.ndarray, pcd: o3d.geometry
 def main():
     parser = argparse.ArgumentParser(description="CASING: Curvature-Aware Stability-Incorporated Neighborhood Graph for 3D Point Clouds.")
     parser.add_argument("--filename", type=str, default=None, help="Caminho para o arquivo da nuvem de pontos (.ply, .pcd, .xyz)")
-    parser.add_argument("--pointsPerFace", type=int, default=150, help="Número de pontos por face para o modelo do cubo (padrão: 150 = 900 pontos)")
+    parser.add_argument(
+        "--shape",
+        type=normalize_shape_name,
+        default="cube",
+        choices=AVAILABLE_SHAPES,
+        help="Modelo 3D sintético a gerar quando --filename não for informado (padrão: cube; aceita aliases em português como cubo, cubo4d, esfera, cilindro, gato, galinha, peixe, etc.)",
+    )
+    parser.add_argument("--pointsPerFace", type=int, default=150, help="Número de pontos por face para figuras poliédricas (padrão: 150 = 900 pontos no cubo)")
+    parser.add_argument("--numPoints", type=int, default=None, help="Número total de pontos para a figura gerada (opcional; sobrescreve a derivação por --pointsPerFace)")
     parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)")
     parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 2.1)")
     parser.add_argument("--density", type=float, default=0.0, help="Expoente de densidade herdado do SING (padrão: 0.0)")
-    parser.add_argument("--threshold", type=float, default=0.85, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
+    parser.add_argument("--threshold", type=float, default=0.5, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
     parser.add_argument("--penalty", type=float, default=10.0, help="Fator de penalidade para quinas/arestas vivas (padrão: 10.0)")
     parser.add_argument("--showNormals", action="store_true", help="Exibe os vetores normais na janela 3D do Open3D")
     parser.add_argument("--noDraw", action="store_true", help="Desativa a janela gráfica 3D do Open3D")
 
     args = parser.parse_args()
+    if args.pointsPerFace < 1:
+        parser.error("--pointsPerFace deve ser maior ou igual a 1.")
+    if args.numPoints is not None and args.numPoints < 1:
+        parser.error("--numPoints deve ser maior ou igual a 1.")
+
     random.seed(1335)
     np.random.seed(1335)
 
@@ -177,7 +195,12 @@ def main():
             pcd = add_gaussian_noise(pcd, std_dev=args.noise)
             points = np.asarray(pcd.points)
     else:
-        points, normals, pcd = generateCubePointCloud(n_points_per_face=args.pointsPerFace, noise_std=args.noise)
+        points, normals, pcd = generateShapePointCloud(
+            shape=args.shape,
+            n_points_per_face=args.pointsPerFace,
+            num_points=args.numPoints,
+            noise_std=args.noise,
+        )
 
     processPointCloud(
         points, normals, pcd,
