@@ -25,7 +25,7 @@ O projeto adapta a estrutura modular do SING original para nuvens de pontos 3D, 
 CASING/
 ├── casing_main.py                           # Pipeline principal do CASING (CLI)
 ├── casing_geometry.py                       # Métrica de distâncias CASING + teste unitário
-├── input.py                                 # Leitura de nuvens 3D e geração do cubo sintético
+├── input.py                                 # Leitura de nuvens 3D e geração de figuras sintéticas
 ├── main.py                                  # Extração das arestas estáveis (herdada do SING)
 ├── draw.py                                  # Visualização 3D de clusters via Open3D
 ├── compare.py                               # Diagrama de persistência via GUDHI
@@ -35,6 +35,7 @@ CASING/
 ├── casing_main_experimental.py              # Etapa 2: análises de conectividade e fragmentação
 ├── casing_geometry_experimental.py          # Etapa 2: métrica com instrumentação NN da Face 3
 ├── casing_penalty_experimental.py           # Etapa 3: penalidade sigmoide (normalizada e não normalizada)
+├── casing_penalty_sqr.py                    # Variante experimental: penalidade quadrática de orientação
 ├── casing_anisotropy_experimental.py        # Etapa 4: PCA local, anisotropia, λ₃ e orientação principal
 ├── casing_surface_variation_experimental.py # Etapa 4: Surface Variation global e localizada (P90)
 │
@@ -51,7 +52,7 @@ CASING/
 
 - **`casing_main.py`**: executa o pipeline completo (entrada/geração da nuvem, estimação de normais quando ausentes, matriz de distâncias CASING, extração de arestas estáveis, componentes conexas, diagrama de persistência via GUDHI por compatibilidade estrutural com o SING e visualização 3D).
 - **`casing_geometry.py`**: implementa `computeCASINGDistances` (distância euclidiana combinada à penalidade por descontinuidade normal e ao fator de densidade do SING) e o teste unitário `verify_curvature_penalty`.
-- **`input.py`**: leitura de arquivos 3D (`.ply`, `.pcd`, `.xyz`) via Open3D e geração do cubo sintético `[0, 1]^3` com normais analíticas.
+- **`input.py`**: leitura de arquivos 3D (`.ply`, `.pcd`, `.xyz`) via Open3D e geração de modelos sintéticos com normais analíticas: cubo `[0, 1]^3` (`cube`), cubo 4D projetado (`tesseract`/`cubo4d`), poliedros (`tetrahedron`, `pyramid`, `octahedron`, `prism`, `l_block`), superfícies curvas/mistas (`cylinder`, `cone`, `sphere`, `torus`) e modelos orgânicos curvos (`cat`/`gato`, `chicken`/`galinha`, `fish`/`peixe`).
 - **`main.py`**: implementa `extractSINGEdges` para extração de arestas com distância `<= epsilon`.
 - **`draw.py`**: renderização interativa dos clusters 3D no Open3D (`drawPointCloudClusters`).
 - **`compare.py`**: cálculo do diagrama de persistência via GUDHI (`compute_persistence_diagram`, mantido para análises topológicas futuras).
@@ -103,6 +104,11 @@ python casing_main.py --epsilon 2.1 --noise 0.01
 # Exibindo vetores normais na visualização 3D
 python casing_main.py --showNormals
 
+# Executando sobre outras figuras sintéticas (aceita inglês ou português)
+python casing_main.py --shape tesseract
+python casing_main.py --shape cilindro
+python casing_main.py --shape gato --numPoints 1050 --showNormals
+
 # Executando sobre um arquivo de nuvem de pontos externo
 python casing_main.py --filename examples/knot.ply --noDraw
 ```
@@ -112,7 +118,11 @@ python casing_main.py --filename examples/knot.ply --noDraw
 ```bash
 python casing_geometry.py
 python casing_main_experimental.py --noDraw
+python casing_main_experimental.py --shape cubo4d --noDraw
 python casing_penalty_experimental.py
+python casing_penalty_experimental.py --shape gato
+python casing_penalty_sqr.py
+python casing_penalty_sqr.py --lambda 20.0 --showNormals
 python casing_anisotropy_experimental.py
 python casing_surface_variation_experimental.py
 ```
@@ -189,12 +199,61 @@ Registradas em `casing_anisotropy_experimental.py` e `casing_surface_variation_e
 
 No cubo limpo, todas as variantes de Surface Variation fragmentaram a Face 3 (`7` componentes); sob ruído elevado (`0.10`, normais analíticas), apenas reduziram arestas sem melhorar a segmentação. **Descartada.**
 
-### 7.4. Resumo das decisões arquiteturais
+### 7.4. Penalidade quadrática de orientação (`casing_penalty_sqr.py`)
+
+Implementada em `casing_penalty_sqr.py`, avalia uma penalidade contínua baseada no quadrado da diferença angular normalizada entre os vetores normais unitários de cada par de pontos `(i, j)`:
+
+```text
+dot(i, j)  = n_i · n_j
+θ(i, j)    = arccos(clip(dot(i, j), -1, 1))
+θ_norm     = θ(i, j) / π
+P(i, j)    = 1 + λ · (θ_norm)²
+```
+
+A penalidade é integrada multiplicativamente à distância base do CASING reutilizando `computeCASINGDistances` (`casing_geometry.py`) com penalidade neutra (`threshold=-2.0`, `penalty_val=1.0`), preservando exatamente o cálculo de `nn`, a normalização por `nn_i + nn_j` e o fator de densidade:
+
+```text
+D_CASING(i, j) = (d(i, j) · P(i, j)) / (nn_i + nn_j) · F_density
+```
+
+**Comportamento angular de `P(i, j)`:**
+
+| Diferença angular | `θ_norm` | Penalidade `P(i, j)` | Valor com `λ = 0.5` |
+| --- | ---: | --- | ---: |
+| `0°` | `0.00` | `1` | `1.00000` |
+| `45°` | `0.25` | `1 + 0.0625·λ` | `1.03125` |
+| `90°` | `0.50` | `1 + 0.2500·λ` | `1.12500` |
+| `135°` | `0.75` | `1 + 0.5625·λ` | `1.28125` |
+| `180°` | `1.00` | `1 + λ` | `1.50000` |
+
+**Interface CLI (`casing_penalty_sqr.py`):**
+
+Mantém os argumentos de `casing_main.py` (`--filename`, `--shape`, `--pointsPerFace`, `--numPoints`, `--noise`, `--epsilon`, `--density`, `--showNormals`, `--noDraw`), remove `--threshold` e `--penalty` (inaplicáveis à formulação contínua) e adiciona `--lambda` (padrão `0.5`). Exibe tanto o grafo de arestas (`drawCasingGraph`) quanto os clusters 3D (`drawPointCloudClusters`).
+
+**Resultados comparativos (`seed = 1335`, `epsilon = 2.1`, `density = 0.0`):**
+
+| Figura / Cenário | Arestas (intra / cross) | Componentes | Observação |
+| --- | --- | ---: | --- |
+| Cubo — CASING original (binária) | `5867` (`5867 / 0`) | `6` | 6 faces separadas |
+| Cubo — Quadrática (`λ = 0.5`) | `6889` (`5867 / 1022`) | `1` | `P(90°) = 1.125` insuficiente para bloquear quinas |
+| Cubo — Quadrática (`λ = 5.0`) | `5963` (`5867 / 96`) | `1` | Ainda mantém `96` conexões cross-face |
+| Cubo — Quadrática (`λ = 20.0`) | `5867` (`5867 / 0`) | `6` | `P(90°) = 6.00` recupera separação total |
+| Cubo — Quadrática (`λ = 36.0`) | `5867` (`5867 / 0`) | `6` | `P(90°) = 10.00` equivale em `90°` ao CASING binário |
+| Tetraedro — Quadrática (`λ = 0.5`) | `4553` (`3899 / 654`) | `1` | Original: `3899` arestas (`0` cross) / `4` comp. |
+| Cilindro — Quadrática (`λ = 0.5`) | `7337` | `1` | Original: `6717` arestas / `3` comp. |
+| Esfera — Quadrática (`λ = 0.5`) | `6948` | `1` | Original: `7023` arestas / `1` comp. |
+| Gato (`cat`) — Quadrática (`λ = 0.5`) | `8155` | `1` | Original: `4614` arestas / `16` comp. |
+| Cubo 4D (`tesseract`) — Quadrática (`λ = 0.5`) | `11814` | `1` | Original: `6830` arestas / `26` comp. |
+
+Com `λ = 0.5`, a penalidade em quinas de `90°` (`1.125`) é muito suave para `epsilon = 2.1`, preservando toda a conectividade intra-face mas permitindo arestas através das quinas e colapsando as superfícies em `1` componente; a separação das faces é recuperada apenas para valores elevados de intensidade (`λ >= 20.0`).
+
+### 7.5. Resumo das decisões arquiteturais
 
 ```text
 CASING principal
 ├── orientação relativa das normais (binária) → mantida
 ├── penalidade sigmoide                       → descartada
+├── penalidade quadrática angular             → variante experimental (casing_penalty_sqr.py)
 ├── anisotropia tradicional                   → descartada
 ├── Surface Variation (global e P90)          → descartada
 ├── λ₃                                        → descartado
@@ -211,6 +270,7 @@ Os arquivos abaixo documentam e reproduzem cada investigação sem interferir no
 - **`casing_main_experimental.py`**: executa o pipeline da Etapa 2 com análises de conectividade intra/entre faces, componentes pequenos e pontos problemáticos.
 - **`casing_geometry_experimental.py`**: versão da Etapa 2 de `computeCASINGDistances` com instrumentação opcional (`debug_face3=True`) da distribuição NN da Face 3.
 - **`casing_penalty_experimental.py`**: experimento da Etapa 3 comparando penalidade binária e sigmoide (sem e com normalização).
+- **`casing_penalty_sqr.py`**: variante experimental com penalidade quadrática de orientação angular (`P = 1 + λ·(θ/π)²`), reutilizando `computeCASINGDistances`, `drawCasingGraph` e `drawPointCloudClusters`.
 - **`casing_anisotropy_experimental.py`**: experimento da Etapa 4 avaliando autovalores da PCA, anisotropia tradicional, Surface Variation, distância às 12 arestas do cubo, `λ₃` e orientação principal.
 - **`casing_surface_variation_experimental.py`**: experimento da Etapa 4 comparando Surface Variation global e localizada (P90) nos cenários sem ruído (`0.0`) e com ruído elevado (`0.10`).
 
