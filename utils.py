@@ -20,8 +20,39 @@ def prepare_casing_normals(pcd, k_neighbors: int = 30):
 
 
 def add_gaussian_noise(pcd, std_dev: float = 0.01):
-    """Adiciona ruído gaussiano às coordenadas da nuvem de pontos."""
-    points = np.asarray(pcd.points)
-    noise = np.random.normal(0, std_dev, size=points.shape)
-    pcd.points = o3d.utility.Vector3dVector(points + noise)
+    """
+    Adiciona ruído gaussiano aos vetores normais da nuvem de pontos.
+
+    O ruído é aplicado independentemente às três componentes
+    de cada vetor normal. Após a perturbação, os vetores são
+    normalizados para preservar seu módulo unitário.
+    """
+    if not pcd.has_normals():
+        raise ValueError(
+            "A nuvem de pontos precisa possuir normais antes da aplicação do ruído."
+        )
+
+    normals = np.asarray(pcd.normals).copy()
+
+    noise = np.random.normal(
+        loc=0.0,
+        scale=std_dev,
+        size=normals.shape
+    )
+
+    noisy_normals = normals + noise
+
+    # Normalização dos vetores
+    norms = np.linalg.norm(
+        noisy_normals,
+        axis=1,
+        keepdims=True
+    )
+
+    norms = np.maximum(norms, 1e-12)
+
+    noisy_normals = noisy_normals / norms
+
+    pcd.normals = o3d.utility.Vector3dVector(noisy_normals)
+
     return pcd
