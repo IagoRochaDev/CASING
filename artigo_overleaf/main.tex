@@ -129,31 +129,36 @@
             orientação. Este trabalho apresenta o CASING
             (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), uma
             extensão do SING que incorpora informações de orientação das normais ao
-            critério de distância utilizado na construção do grafo de vizinhança. A
-            implementação utiliza a distância euclidiana, informações de densidade local
-            e uma penalização baseada no produto escalar entre normais. A avaliação foi
-            conduzida inicialmente sobre um cubo sintético com 900 pontos, distribuídos em
-            seis faces com normais analíticas, permitindo analisar conectividade,
-            fragmentação e separação entre superfícies. Os experimentos, executados com
-            semente aleatória fixada em $1335$, mostraram que a configuração com
-            $\epsilon=2.1$ produz seis componentes correspondentes às seis faces, mantendo
-            as conexões restritas às respectivas superfícies, inclusive sob ruído gaussiano
-            de desvio padrão $0.01$ aplicado às coordenadas dos pontos (com normais
-            analíticas preservadas). Também foram investigadas alternativas experimentais
-            baseadas em penalização sigmoide e em medidas locais derivadas de PCA,
-            incluindo anisotropia, Surface Variation (global e localizada), $\lambda_3$ e
-            orientação do autovetor principal. Essas alternativas não apresentaram, no cubo
-            avaliado, melhoria suficiente em relação ao CASING original para justificar sua
-            incorporação à implementação principal. Os resultados atuais sustentam a
-            viabilidade da abordagem no modelo sintético analisado, mas indicam a
-            necessidade de avaliações adicionais com outras geometrias, estimação de
-            normais sob ruído e nuvens de pontos mais complexas.
+            critério de distância utilizado na construção do grafo de vizinhança. Além da
+            formulação principal baseada em penalização binária por limiar de produto
+            escalar, propõe-se e analisa-se comparativamente uma variante contínua com
+            penalidade quadrática angular, $P_{\mathrm{quad}}(a,b)=1+\lambda(\theta/\pi)^2$,
+            que elimina o salto descontínuo e substitui os parâmetros de limiar e teto por
+            um único controle de intensidade $\lambda$. A avaliação compreende: (i) calibração
+            no cubo sintético de 900 pontos (semente $1335$), no qual $\epsilon=2.1$
+            recupera exatamente as seis faces com zero arestas \textit{cross-face},
+            além da investigação de variantes com penalização sigmoide e descritores de
+            PCA; (ii) comparação entre o CASING binário e o quadrático em oito formas
+            geométricas sintéticas variadas (poliedros, superfícies mistas, curvas suaves
+            e modelo orgânico); (iii) análise de robustez sob ruído gaussiano aplicado
+            diretamente aos vetores normais ($\sigma_n \in {[0, 0.40]}$); e (iv) experimentos
+            sobre um conjunto de nuvens de pontos 3D de referência (\textit{Stanford Bunny},
+            \textit{Stanford Armadillo}, \textit{Trefoil Knot} e \textit{Redwood Fragment}).
+            Os resultados demonstram um compromisso claro entre as abordagens: com o valor
+            inicial $\lambda=0.5$, a penalidade quadrática é excessivamente branda em quinas
+            de $90^\circ$ ($P=1.125$), permitindo vazamento entre faces; contudo, com
+            intensidade calibrada ($\lambda=20.0$), iguala a separação exata do CASING
+            binário em poliedros e formas mistas enquanto reduz drasticamente a
+            superfragmentação e os pontos isolados em superfícies curvas, normais ruidosas
+            e nuvens reais (reduzindo de 169 para 12 os pontos isolados no
+            \textit{Redwood Fragment} e de 29 para 5 as componentes no
+            \textit{Stanford Armadillo}).
 
             \vspace{3pt}
 
             \noindent\textbf{Palavras-chave:}
             Computação Gráfica; Nuvens de Pontos 3D; Segmentação Geométrica;
-            Grafos de Vizinhança; PCA.
+            Grafos de Vizinhança; Penalidade Quadrática; PCA.
 
             \vspace{5pt}
 
@@ -163,31 +168,34 @@
             spatially close or exhibit sharp orientation changes. This work presents CASING
             (\textbf{Curvature-Aware Stability-Incorporated Neighborhood Graph}), an
             extension of SING that incorporates surface normal orientation into the
-            distance criterion used to construct the neighborhood graph. The implementation
-            combines Euclidean distance, local density information, and a penalty based on
-            the dot product between surface normals. The initial evaluation was conducted
-            on a synthetic cube containing 900 points distributed over six faces with
-            analytical normals, allowing the analysis of connectivity, fragmentation, and
-            separation between surfaces. Experiments run with a fixed random seed of $1335$
-            showed that $\epsilon=2.1$ produces six connected components corresponding to
-            the six faces while keeping the retained connections within their respective
-            surfaces, including under Gaussian noise with standard deviation $0.01$ applied
-            to point coordinates (with analytical normals preserved). Additional
-            experimental alternatives based on a sigmoid penalty and PCA-derived local
-            measures, including anisotropy, Surface Variation (global and localized),
-            $\lambda_3$, and principal eigenvector orientation, were also investigated.
-            These alternatives did not provide sufficient improvement over the original
-            CASING configuration on the evaluated cube to justify their integration into
-            the main implementation. The current results support the feasibility of the
-            approach on the analyzed synthetic model, while further evaluation on other
-            geometries, normal estimation under noise, and more complex point clouds
-            remains necessary.
+            distance criterion used to construct the neighborhood graph. Beyond the main
+            formulation based on a binary dot-product threshold penalty, we propose and
+            systematically compare a continuous quadratic angular penalty,
+            $P_{\mathrm{quad}}(a,b)=1+\lambda(\theta/\pi)^2$, which removes the hard step
+            discontinuity and replaces the threshold and ceiling parameters with a single
+            intensity parameter $\lambda$. The evaluation comprises: (i) calibration on a
+            900-point synthetic cube (seed $1335$), where $\epsilon=2.1$ recovers all six
+            faces with zero cross-face edges, together with exploratory sigmoid and
+            PCA-based variants; (ii) a comparative benchmark between binary and quadratic
+            CASING across eight diverse synthetic geometries (polyhedra, mixed planar/curved
+            surfaces, smooth manifolds, and an organic model); (iii) robustness analysis
+            under Gaussian noise applied directly to surface normals
+            ($\sigma_n \in {[0, 0.40]}$); and (iv) experiments on a benchmark dataset of 3D
+            point clouds (\textit{Stanford Bunny}, \textit{Stanford Armadillo},
+            \textit{Trefoil Knot}, and \textit{Redwood Fragment}). Results reveal a clear
+            trade-off: at the default $\lambda=0.5$, the quadratic penalty is too mild at
+            $90^\circ$ corners ($P=1.125$), allowing cross-face leakage; however, when
+            calibrated ($\lambda=20.0$), it matches the exact sharp-edge separation of
+            binary CASING on polyhedra and mixed shapes while sharply curbing
+            over-fragmentation and isolated singletons on curved manifolds, noisy normals,
+            and real scans (reducing isolated points on \textit{Redwood Fragment} from 169
+            to 12 and components on \textit{Stanford Armadillo} from 29 to 5).
 
             \vspace{3pt}
 
             \noindent\textbf{Keywords:}
             Computer Graphics; 3D Point Clouds; Geometric Segmentation;
-            Neighborhood Graphs; PCA.
+            Neighborhood Graphs; Quadratic Penalty; PCA.
 
         \end{minipage}
 
@@ -245,13 +253,16 @@
     A partir dessa hipótese, foi desenvolvida a abordagem CASING
     (\textit{Curvature-Aware Stability-Incorporated Neighborhood Graph}), mantendo
     a estrutura geral do SING e acrescentando um fator de penalização baseado na
-    orientação das normais. Além da implementação da proposta, foram realizados
-    experimentos para analisar a conectividade do grafo, a fragmentação das
-    superfícies, a influência do parâmetro $\epsilon$ e a robustez sob ruído.
-    Posteriormente, foram investigadas alternativas de modificação da penalização
-    e medidas geométricas locais derivadas de PCA. Os resultados obtidos permitem
-    delimitar quais modificações apresentaram evidências suficientes para
-    continuar na implementação e quais permaneceram apenas como experimentos.
+    orientação das normais. Além da implementação original com penalidade binária
+    e das análises exploratórias com sigmoide e descritores locais de PCA, este
+    trabalho propõe uma variante com \textbf{penalidade quadrática de orientação}
+    e conduz uma comparação sistemática entre os dois métodos (binário e
+    quadrático) abrangendo múltiplas formas geométricas sintéticas, perturbação
+    gaussiana direta nas normais e um conjunto de nuvens de pontos 3D de
+    referência, incluindo um escaneamento RGB-D real. Os resultados permitem
+    caracterizar quantitativa e visualmente os cenários em que cada formulação
+    apresenta melhor equilíbrio entre separação de descontinuidades e preservação
+    da conectividade superficial.
 
 % =============================================================================
     \section{Trabalho de Referência e Trabalhos Relacionados}
@@ -410,6 +421,61 @@
     por \eqref{eq:casing_conexao} quando apresentam orientações de normais
     suficientemente diferentes.
 
+    \subsection{Variante com penalização quadrática angular}
+
+    Na formulação binária \eqref{eq:penalizacao}, o limiar $\tau=0.85$ impõe um
+    degrau descontínuo no ângulo $\theta_\tau = \arccos(0.85) \approx 31.79^\circ$:
+    pares com diferença angular inferior a $\theta_\tau$ recebem $P=1$, enquanto
+    pares logo acima sofrem um salto abrupto para $P=\gamma=10$. Em superfícies
+    curvas de alta curvatura ou nuvens com normais ruidosas, essa descontinuidade
+    tende a romper conexões legítimas dentro da mesma superfície.
+
+    Para investigar uma transição contínua sem recorrer a limiares rígidos,
+    propõe-se a variante com \textbf{penalidade quadrática de orientação}. Dadas
+    as normais unitárias $\mathbf{n}_a$ e $\mathbf{n}_b$, calcula-se o ângulo
+    entre elas com proteção numérica contra imprecisões de ponto flutuante e sua
+    forma normalizada em $[0,1]$ conforme \eqref{eq:theta_norm}:
+
+    \begin{equation}
+        \theta(a,b) = \arccos\!\bigl(\operatorname{clip}(\mathbf{n}_a \cdot \mathbf{n}_b, -1, 1)\bigr),
+        \qquad
+        \theta_{\mathrm{norm}}(a,b) = \frac{\theta(a,b)}{\pi}.
+        \label{eq:theta_norm}
+    \end{equation}
+
+    A penalidade quadrática é definida em \eqref{eq:penalizacao_quadratica}:
+
+    \begin{equation}
+        P_{\mathrm{quad}}(a,b) = 1 + \lambda\,\theta_{\mathrm{norm}}(a,b)^2,
+        \qquad \lambda \geq 0,
+        \label{eq:penalizacao_quadratica}
+    \end{equation}
+
+    em que $\lambda$ controla a intensidade da penalização. A função garante
+    $P_{\mathrm{quad}}(a,b) \geq 1$ para todo par de pontos, satisfaz exatamente
+    $P_{\mathrm{quad}}=1$ para normais paralelas ($\theta=0^\circ$) e cresce de
+    forma suave e quadrática com o desvio angular:
+    $P(45^\circ)=1+0.0625\lambda$, $P(90^\circ)=1+0.25\lambda$,
+    $P(135^\circ)=1+0.5625\lambda$ e $P(180^\circ)=1+\lambda$. A integração à
+    distância preserva integralmente \eqref{eq:casing_distancia}, substituindo
+    apenas $P(a,b)$ por $P_{\mathrm{quad}}(a,b)$ e eliminando os parâmetros
+    $\tau$ e $\gamma$ em favor de um único hiperparâmetro $\lambda$.
+
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=0.95\textwidth]{images/figura4_curva_penalidade}
+        \caption{Comparação teórica entre a penalidade binária ($\tau=0.85$, $\gamma=10$) e a penalidade quadrática $P_{\mathrm{quad}}(\theta)=1+\lambda(\theta/\pi)^2$ para diferentes intensidades $\lambda$. Em (a), destaca-se que $\lambda=0.5$ gera $P(90^\circ)=1.125$, enquanto $\lambda=20.0$ produz $P(90^\circ)=6.0$ e $\lambda=36.0$ iguala o teto binário em $90^\circ$ ($P=10$). Em (b), evidencia-se a ausência de salto abrupto em $\theta_\tau \approx 31.8^\circ$ na zona de curvatura moderada.}
+        \label{fig:curva-penalidade}
+    \end{figure*}
+
+    A Figura~\ref{fig:curva-penalidade} ilustra a diferença estrutural entre as
+    duas formulações. Enquanto a função binária salta imediatamente para $10$ ao
+    cruzar $31.79^\circ$, a penalidade quadrática cresce gradualmente na zona de
+    curvatura moderada ($31.8^\circ$ a $55^\circ$) e atinge valores elevados em
+    quinas de $90^\circ$ quando $\lambda$ é devidamente calibrado ($\lambda=20.0$
+    ou $\lambda=36.0$), ao passo que o valor padrão inicial $\lambda=0.5$ produz
+    acréscimo de apenas $12.5\%$ em $90^\circ$.
+
     \subsection{Interpretação geométrica}
 
     Embora o nome CASING faça referência ao conceito de ``Curvature-Aware'', a
@@ -421,8 +487,8 @@
     informação sobre mudança de orientação, mas não constitui, isoladamente, um
     cálculo explícito da curvatura diferencial da superfície. Portanto, neste
     trabalho o termo ``\textit{Curvature-Aware}'' é utilizado para descrever a intenção da
-    extensão, enquanto a implementação efetivamente analisada emprega orientação
-    de normais como informação geométrica local.
+    extensão, enquanto as implementações analisadas (binária e quadrática)
+    empregam orientação de normais como informação geométrica local.
 
     \begin{figure}[ht]
         \centering
@@ -441,35 +507,49 @@
 % =============================================================================
 
     A implementação foi desenvolvida em Python a partir da estrutura do projeto
-    SING. O código foi organizado de forma modular, mantendo separados os
-    componentes responsáveis pela entrada de dados, cálculo geométrico,
-    construção do grafo, análise topológica e visualização.
+    SING, utilizando a biblioteca Open3D \parencite{zhou2018open3d} para leitura,
+    manipulação e visualização 3D. O código foi organizado de forma modular,
+    mantendo separados os componentes responsáveis pela entrada de dados, cálculo
+    geométrico, construção do grafo, análise topológica e visualização.
 
-    O arquivo principal do pipeline é \texttt{casing\_main.py}. Ele realiza a
-    entrada ou geração da nuvem de pontos, garante a presença das normais quando
-    necessário, calcula a matriz de distâncias CASING, extrai as arestas do grafo
-    e identifica as componentes conexas. Por compatibilidade estrutural com o
-    projeto base SING, o pipeline também preserva a chamada ao cálculo do diagrama
-    de persistência via GUDHI; entretanto, a avaliação quantitativa apresentada
-    neste trabalho concentra-se nas componentes conexas e na conectividade do
+    O arquivo principal do pipeline binário é \texttt{casing\_main.py}. Ele
+    realiza a entrada ou geração da nuvem de pontos, garante a presença das
+    normais quando necessário, calcula a matriz de distâncias CASING, extrai as
+    arestas do grafo, identifica as componentes conexas e exibe tanto o grafo de
+    arestas (\texttt{drawCasingGraph}) quanto os clusters 3D
+    (\texttt{drawPointCloudClusters}). Por compatibilidade estrutural com o
+    projeto base SING, o pipeline preserva a chamada ao cálculo do diagrama de
+    persistência via GUDHI; entretanto, a avaliação quantitativa apresentada
+    concentra-se nas componentes conexas, pontos isolados e conectividade do
     grafo, deixando a exploração detalhada dos diagramas de persistência para
     trabalhos futuros.
 
     O arquivo \texttt{casing\_geometry.py} contém o cálculo da distância CASING
-    descrita em \eqref{eq:casing_distancia}. A função utiliza as posições dos
-    pontos, as normais e os parâmetros de densidade, limiar de orientação e
-    penalização.
+    descrita em \eqref{eq:casing_distancia}. A variante com penalidade quadrática
+    angular foi implementada isoladamente em \texttt{cassing\_penality\_quadrad.py},
+    preservando integralmente o algoritmo original e reaproveitando os módulos
+    existentes: a distância base $d(a,b)/(nn(a)+nn(b))\cdot F_{\mathrm{density}}$
+    é obtida diretamente de \texttt{computeCASINGDistances} com penalidade neutra
+    ($P=1$), sendo então multiplicada pela matriz $P_{\mathrm{quad}}(a,b)$ de
+    \eqref{eq:penalizacao_quadratica}. A interface de linha de comando mantém
+    compatibilidade com \texttt{casing\_main.py}, removendo \texttt{--threshold}
+    e \texttt{--penalty} e introduzindo apenas \texttt{--lambda} (padrão $0.5$).
 
-    O arquivo \texttt{utils.py} contém funções auxiliares, incluindo a estimação
-    e orientação das normais e a aplicação de ruído gaussiano. Para o cubo
-    sintético utilizado nos experimentos, a função de geração fornece normais
-    analíticas para as faces. Dessa forma, nos experimentos com o cubo,
-    as normais utilizadas pelo CASING não dependem de uma estimativa aproximada
-    a partir da nuvem.
+    O módulo \texttt{input.py} reúne a leitura de arquivos externos
+    (\texttt{.ply}, \texttt{.pcd}, \texttt{.xyz}) e um gerador unificado de
+    formas geométricas sintéticas com normais analíticas, incluindo poliedros
+    (cubo, tetraedro, pirâmide, octaedro, prisma, bloco em L), superfícies mistas
+    e curvas (cilindro, cone, esfera, toro) e modelos orgânicos compostos (gato,
+    galinha, peixe). O arquivo \texttt{utils.py} concentra a estimação/orientação
+    consistente de normais e a injeção de ruído gaussiano nas normais com
+    renormalização unitária. Por fim, o script
+    \texttt{compare\_binary\_vs\_quadratic.py} automatiza a exportação
+    reprodutível do dataset em \texttt{datasets/*.ply}, a bateria comparativa
+    entre os dois métodos e a geração das figuras do artigo.
 
-    A construção do grafo é realizada a partir da função de extração de arestas
-    do projeto base, enquanto as componentes conexas são obtidas com as
-    funcionalidades de grafos da biblioteca SciPy.
+    A construção do grafo utiliza a função de extração de arestas herdada do
+    SING (\texttt{main.py}), enquanto as componentes conexas são obtidas com
+    \texttt{scipy.sparse.csgraph.connected\_components}.
 
     \subsection{Ambiente computacional}
 
@@ -521,13 +601,13 @@
             \textbf{Parâmetro} & \textbf{Valor} & \textbf{Descrição} \\
             \midrule
             $\epsilon$ & 2.1 & Limiar de conexão adotado após os testes \\
-            $\tau$ & 0.85 & Limiar do produto escalar das normais \\
-            $\gamma$ & 10.0 & Penalização de orientação \\
+            $\tau$ & 0.85 & Limiar do produto escalar das normais (binário) \\
+            $\gamma$ & 10.0 & Penalização de orientação em quinas (binário) \\
+            $\lambda$ & 0.5 (padrão) & Intensidade angular da penalidade quadrática (avaliada em $\{0.5, 5.0, 20.0, 36.0\}$) \\
             $\rho$ & 0.0 & Influência de densidade \\
             $k$ & 15 & Vizinhos usados nas análises locais e na estimação de normais quando necessária \\
-            Pontos/face & 150 & Amostragem do cubo sintético \\
-            Pontos totais & 900 & Seis faces \\
-            Semente & 1335 & Controle das operações aleatórias \\
+            Pontos/face & 150 & Amostragem de referência para figuras poliédricas \\
+            Semente & 1335 & Controle determinístico das operações aleatórias \\
             \bottomrule
         \end{tabularx}
     \end{table}
@@ -539,7 +619,7 @@
         \label{fig:normais}
     \end{figure}
 
-    O modelo utilizado nos experimentos é apresentado na
+    O modelo de referência inicial utilizado nos experimentos é apresentado na
     Figura~\ref{fig:normais}. A visualização permite observar as seis faces
     do cubo e as orientações das normais utilizadas no cálculo da penalização.
 
@@ -556,9 +636,11 @@
     nuvem de pontos tridimensional sem produzir fragmentação excessiva das regiões
     que deveriam permanecer conectadas?}
 
-    Além dessa questão, os experimentos posteriores investigaram se modificações
-    na função de penalização ou medidas geométricas locais derivadas de PCA
-    poderiam produzir ganhos adicionais em relação à configuração principal.
+    Em complemento, os experimentos comparativos investigaram uma segunda
+    questão central: \textit{a substituição da penalização binária descontínua
+    pela penalização quadrática angular contínua melhora o compromisso entre
+    separação de quinas e preservação da conectividade em formas geométricas
+    curvas, normais ruidosas e nuvens de pontos 3D reais?}
 
     \subsection{Baseline e variantes}
 
@@ -569,8 +651,14 @@
     variantes mantidas em scripts separados:
 
     \begin{itemize}
-        \item \textbf{CASING original}: penalização binária \eqref{eq:penalizacao}
-        baseada no produto escalar das normais;
+        \item \textbf{CASING original (binário)}: penalização binária
+        \eqref{eq:penalizacao} baseada no produto escalar das normais
+        (\texttt{casing\_main.py});
+
+        \item \textbf{CASING quadrático}: substituição da penalização binária
+        pela penalidade quadrática angular \eqref{eq:penalizacao_quadratica}
+        com intensidade $\lambda \in \{0.5, 5.0, 20.0, 36.0\}$
+        (\texttt{cassing\_penality\_quadrad.py});
 
         \item \textbf{Penalização Sigmoide}: substituição da penalização binária
         por uma transição contínua controlada por largura $w=0.05$
@@ -580,68 +668,81 @@
         multiplicativa da distância utilizando a variação superficial local
         (\texttt{casing\_surface\_variation\_experimental.py});
 
-        \item \textbf{$\lambda_3$}: incorporação direta do terceiro autovalor da
-        PCA local (\texttt{casing\_anisotropy\_experimental.py});
-
-        \item \textbf{Orientação do autovetor principal}: utilização de um
-        indicador de desvio do primeiro autovetor da PCA em relação aos eixos
-        cartesianos (\texttt{casing\_anisotropy\_experimental.py}).
+        \item \textbf{$\lambda_3$ e orientação do autovetor principal}:
+        incorporação direta do terceiro autovalor e do desvio do primeiro
+        autovetor da PCA local (\texttt{casing\_anisotropy\_experimental.py}).
     \end{itemize}
 
-    \subsection{Modelo sintético e protocolo experimental}
+    \subsection{Modelos sintéticos, dataset 3D e protocolo experimental}
 
-    Os experimentos foram conduzidos sobre um cubo sintético $[0,1]^3$ gerado
-    pelo próprio projeto, composto por seis faces com 150 pontos cada (total de
-    900 pontos) e acompanhado por normais analíticas unitárias associadas a cada
-    face. A escolha desse modelo permite avaliar simultaneamente a conectividade
-    interna em cada face e a supressão de conexões entre faces com orientações
-    ortogonais, sem interferência inicial de erros na estimação de normais.
-
-    Todos os scripts experimentais foram executados em Python com a semente
-    aleatória fixada em $1335$, garantindo que a nuvem de pontos de referência
-    seja idêntica em todas as comparações. Os resultados apresentados
-    correspondem a execuções determinísticas com essa semente, e não a médias de
-    múltiplas repetições.
-
-    Para cada configuração foram avaliados os seguintes critérios:
+    Para superar a limitação de avaliar apenas um único poliedro regular, o
+    protocolo experimental foi estruturado em dois conjuntos de dados:
 
     \begin{enumerate}
-        \item número de arestas mantidas pelo grafo sob o critério \eqref{eq:casing_conexao};
-        \item número de componentes conexas e distribuição dos pontos por face;
-        \item quantidade de arestas conectando pontos de faces diferentes (\textit{cross-face}).
+        \item \textbf{Oito formas geométricas sintéticas} geradas com normais
+        analíticas por \texttt{input.py} (semente $1335$): três poliedros com
+        quinas vivas — \textit{Cubo} (900 pts, 6 faces, quinas de $90^\circ$),
+        \textit{Tetraedro} (600 pts, 4 faces, ângulo entre normais de
+        $109.5^\circ$) e \textit{Bloco em L} não-convexo (1200 pts, 8 faces com
+        quinas convexas e côncavas); duas superfícies mistas — \textit{Cilindro}
+        (900 pts, 2 tampas planas + lateral curva, 3 regiões ideais) e
+        \textit{Cone} (900 pts, 1 base plana + lateral cônica, 2 regiões
+        ideais); duas variedades suaves fechadas — \textit{Esfera} (900 pts, 1
+        região) e \textit{Toro} (900 pts, 1 região com curvatura gaussiana
+        variável); e um modelo orgânico composto — \textit{Gato 3D} (1050 pts).
+
+        \item \textbf{Dataset de nuvens de pontos 3D de referência}
+        (\texttt{datasets/*.ply}), construído de forma reprodutível via Open3D
+        \parencite{zhou2018open3d} com $N=1000$ pontos por modelo (semente
+        $1335$): \textit{Stanford Bunny} \parencite{turk1994zippered} e
+        \textit{Stanford Armadillo} \parencite{krishnamurthy1996fitting}
+        (modelos escaneados orgânicos do \textit{Stanford 3D Scanning
+        Repository}, amostrados por \textit{Poisson-disk} com normais de
+        superfície); \textit{Trefoil Knot} \parencite{zhou2018open3d}
+        (variedade tubular contínua de alta curvatura); e
+        \textit{Redwood Fragment} \parencite{choi2015robust} (nuvem real de
+        escaneamento RGB-D de ambiente interno, reduzida por \textit{voxel
+        downsampling} de $0.05$ e subamostragem determinística preservando as
+        normais originais ruidosas do sensor).
     \end{enumerate}
 
-    No cubo ideal, espera-se obter exatamente seis componentes conexas (150 pontos
-    por face) e zero arestas \textit{cross-face}.
+    Todas as execuções utilizaram semente fixa ($1335$) e o mesmo limiar
+    $\epsilon=2.1$ com $\rho=0.0$, sem reajuste individual por modelo, garantindo
+    comparação direta entre os métodos. Para cada configuração foram medidos:
+
+    \begin{enumerate}
+        \item número de arestas mantidas pelo grafo sob \eqref{eq:casing_conexao};
+        \item número de componentes conexas identificadas;
+        \item número de pontos isolados (\textit{singletons}, componentes de
+        tamanho 1), indicador direto de superfragmentação local;
+        \item arestas entre regiões distintas (\textit{cross-face} /
+        \textit{cross-region}), nas formas sintéticas com partição analítica
+        conhecida.
+    \end{enumerate}
 
     \subsection{Cenários avaliados}
 
-    O protocolo experimental compreendeu quatro etapas:
+    O protocolo experimental compreendeu sete etapas complementares:
 
     \begin{enumerate}
-        \item \textbf{Calibração de $\epsilon$ e conectividade:} partindo de
-        $\epsilon=1.8$, avaliaram-se os valores $\epsilon \in \{1.8, 2.1, 2.2\}$
-        com $\tau=0.85$, $\gamma=10.0$ e $\rho=0.0$ para investigar a
-        fragmentação interna e definir o menor limiar capaz de recuperar as seis
-        faces sem conexões \textit{cross-face}.
+        \item \textbf{Calibração de $\epsilon$ no cubo:} avaliação de
+        $\epsilon \in \{1.8, 2.1, 2.2\}$ com $\tau=0.85$, $\gamma=10.0$ e
+        $\rho=0.0$ para investigar fragmentação interna e fixar o limiar de
+        referência.
 
-        \item \textbf{Perturbação gaussiana nas coordenadas:} adicionou-se ruído
-        gaussiano de desvio padrão $0.01$ às coordenadas dos pontos do cubo com
-        $\epsilon=2.1$. Ressalta-se que, nesse teste, as normais analíticas das
-        faces foram preservadas intactas, de modo que o experimento avalia a
-        sensibilidade do grafo à perturbação posicional sem erro de estimação de
-        normais.
+        \item \textbf{Perturbação posicional no cubo:} ruído gaussiano de desvio
+        padrão $0.01$ nas coordenadas dos pontos ($\epsilon=2.1$, normais
+        analíticas preservadas).
 
-        \item \textbf{Penalização sigmoide:} avaliou-se a substituição de
+        \item \textbf{Penalização sigmoide:} substituição de
         \eqref{eq:penalizacao} por $P_{\mathrm{sig}}(a,b) = \gamma - \sigma(x)(\gamma - 1)$,
         com $\sigma(x) = (1+e^{-x})^{-1}$, $x = (s(a,b)-\tau)/w$ e $w=0.05$.
 
-        \item \textbf{PCA local e medidas geométricas:} calculou-se a PCA local
+        \item \textbf{PCA local e medidas geométricas:} cálculo da PCA local
         sobre os $k=15$ vizinhos mais próximos de cada ponto, obtendo os
-        autovalores ordenados $\lambda_1 \geq \lambda_2 \geq \lambda_3$ e seus
-        autovetores \parencite{weinmann2015semantic}. Além dos autovalores,
-        foram analisadas a anisotropia tradicional \eqref{eq:anisotropia} e a
-        Surface Variation \eqref{eq:surface_variation}:
+        autovalores $\lambda_1 \geq \lambda_2 \geq \lambda_3$
+        \parencite{weinmann2015semantic}, a anisotropia tradicional
+        \eqref{eq:anisotropia} e a Surface Variation \eqref{eq:surface_variation}:
 
         \begin{equation}
             A =
@@ -655,13 +756,28 @@
             \label{eq:surface_variation}
         \end{equation}
 
-        Para os descritores integrados à distância ($\mu \in \{SV, \lambda_3, O\}$,
-        onde $O$ mede o desvio do primeiro autovetor aos eixos cartesianos),
-        aplicou-se o fator multiplicativo $1 + \alpha(\mu_a + \mu_b)/2$ com
-        $\alpha \in \{1.0, 2.0\}$. No caso de $SV$, avaliou-se tanto a aplicação
-        global quanto uma versão localizada restrita aos pontos acima do
-        percentil 90 (P90), no cubo limpo (ruído $0.00$) e sob perturbação
-        posicional elevada (ruído $0.10$, com normais analíticas preservadas).
+        Para os descritores integrados ($\mu \in \{SV, \lambda_3, O\}$),
+        aplicou-se o fator $1 + \alpha(\mu_a + \mu_b)/2$ com
+        $\alpha \in \{1.0, 2.0\}$, avaliando $SV$ global e localizado (P90) no
+        cubo limpo e sob ruído posicional $0.10$.
+
+        \item \textbf{Comparação Binário vs. Quadrático em formas sintéticas:}
+        confronto direto entre \texttt{casing\_main.py} ($\tau=0.85$,
+        $\gamma=10.0$) e \texttt{cassing\_penality\_quadrad.py}
+        ($\lambda \in \{0.5, 5.0, 20.0, 36.0\}$) nas oito formas geométricas
+        sintéticas com $\epsilon=2.1$.
+
+        \item \textbf{Robustez sob ruído gaussiano nas normais:} perturbação
+        isotrópica direta dos vetores normais do cubo com
+        $\sigma_n \in \{0.00, 0.10, 0.20, 0.30, 0.40\}$ seguida de
+        renormalização unitária (\texttt{utils.add\_gaussian\_noise}), medindo
+        componentes, pontos isolados e vazamento \textit{cross-face}.
+
+        \item \textbf{Avaliação no dataset de nuvens de pontos 3D:} execução
+        comparativa dos dois métodos ($\epsilon=2.1$) sobre \textit{Stanford
+        Bunny}, \textit{Stanford Armadillo}, \textit{Trefoil Knot} e
+        \textit{Redwood Fragment}, analisando conectividade, fragmentação e
+        visualização das arestas mantidas.
     \end{enumerate}
 
 % =============================================================================
@@ -814,93 +930,299 @@
     \textit{cross-face}, sem apresentar melhoria de segmentação sobre o CASING
     original.
 
+    \subsection{CASING binário vs. quadrático em formas sintéticas}
+
+    A Tabela~\ref{tab:formas-sinteticas} confronta diretamente o CASING binário
+    ($\tau=0.85$, $\gamma=10.0$) com o CASING quadrático
+    (\texttt{cassing\_penality\_quadrad.py}) sobre oito formas geométricas
+    sintéticas com o mesmo limiar $\epsilon=2.1$, $\rho=0.0$ e semente $1335$.
+
+    \begin{table*}[t]
+        \centering
+        \caption{Comparação entre CASING binário ($\tau=0.85$, $\gamma=10.0$) e CASING quadrático em oito formas geométricas sintéticas ($\epsilon=2.1$, $\rho=0.0$, semente $1335$). Valores no formato Arestas / Componentes, com arestas entre regiões (\textit{cross-region}) entre parênteses quando aplicável.}
+        \label{tab:formas-sinteticas}
+        \footnotesize
+        \setlength{\tabcolsep}{4.5pt}
+
+        \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+            \toprule
+            \textbf{Forma ($N$)} & \textbf{Ideal} & \textbf{Binário} & \textbf{Quad. ($\lambda=0.5$)} & \textbf{Quad. ($\lambda=5.0$)} & \textbf{Quad. ($\lambda=20.0$)} & \textbf{Quad. ($\lambda=36.0$)} \\
+            \midrule
+            Cubo (900) & 6 & 5867 / 6 (0) & 6889 / 1 (1022) & 5963 / 1 (96) & 5867 / 6 (0) & 5867 / 6 (0) \\
+            Tetraedro (600) & 4 & 3899 / 4 (0) & 4553 / 1 (654) & 3921 / 1 (22) & 3899 / 4 (0) & 3899 / 4 (0) \\
+            Bloco em L (1200) & 8 & 7958 / 8 (0) & 9515 / 1 (1557) & 8097 / 1 (139) & 7958 / 8 (0) & 7958 / 8 (0) \\
+            Cilindro (900) & 3 & 6717 / 3 (0) & 7337 / 1 (632) & 6493 / 1 (44) & 5885 / 3 (0) & 5558 / 3 (0) \\
+            Cone (900) & 2 & 6612 / 2 (0) & 7229 / 1 (413) & 6438 / 1 (31) & 5830 / 2 (0) & 5481 / 3 (0) \\
+            Esfera (900) & 1 & 7023 / 1 & 6948 / 1 & 6382 / 1 & 5337 / 1 & 4685 / 1 \\
+            Toro (900) & 1 & 5327 / 1 & 6898 / 1 & 5547 / 1 & 4023 / 1 & 3349 / 2 \\
+            Gato 3D (1050) & --- & 4614 / 16 & 8155 / 1 & 5288 / 2 & 3563 / 9 & 2892 / 24 \\
+            \bottomrule
+        \end{tabular*}
+    \end{table*}
+
+    Os dados da Tabela~\ref{tab:formas-sinteticas} revelam três regimes bem
+    definidos:
+
+    \begin{itemize}
+        \item \textbf{Penalidade padrão ($\lambda=0.5$):} em quinas de
+        $90^\circ$, $P_{\mathrm{quad}}(90^\circ)=1.125$ é insuficiente para
+        empurrar as distâncias acima de $\epsilon=2.1$. Consequentemente, todas
+        as formas poliédricas e mistas colapsam em $1$ componente com centenas
+        de arestas \textit{cross-region} (1022 no cubo, 654 no tetraedro, 1557
+        no bloco em L, 632 no cilindro e 413 no cone), ainda que preservem
+        integralmente a conectividade intra-superfície.
+
+        \item \textbf{Intensidade calibrada ($\lambda=20.0$):} com
+        $P_{\mathrm{quad}}(90^\circ)=6.0$, a variante quadrática iguala
+        exatamente o CASING binário em todas as formas com quinas vivas —
+        recuperando 6 faces no cubo, 4 no tetraedro, 8 no bloco em L, 3 regiões
+        no cilindro e 2 no cone, com \textbf{zero} conexões \textit{cross-region}
+        —, além de manter esfera e toro íntegros (1 componente). No modelo
+        orgânico curvo (\textit{Gato 3D}), reduz a fragmentação de 16 para 9
+        componentes, preservando o corpo contínuo e separando cabeça, orelhas e
+        cauda.
+
+        \item \textbf{Intensidade elevada ($\lambda=36.0$):} embora iguale o
+        teto binário em $90^\circ$ ($P=10.0$), passa a penalizar mais
+        intensamente variações contínuas de curvatura, introduzindo fragmentação
+        no cone (3 componentes, próximo ao ápice), no toro (2 componentes) e no
+        gato (24 componentes).
+    \end{itemize}
+
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=0.92\textwidth]{images/figura5_comparacao_formas_sinteticas}
+        \caption{Visualização comparativa das arestas mantidas e componentes conexas ($\epsilon=2.1$) sobre formas sintéticas distintas: Cubo, Cilindro e Gato 3D. Esquerda: CASING binário ($\tau=0.85$, $\gamma=10$). Centro: CASING quadrático com valor inicial $\lambda=0.5$ (colapso em 1 componente por vazamento nas quinas). Direita: CASING quadrático calibrado ($\lambda=20.0$), recuperando a separação das faces/tampas com menor fragmentação orgânica no Gato 3D.}
+        \label{fig:comparacao-sinteticas}
+    \end{figure*}
+
+    A Figura~\ref{fig:comparacao-sinteticas} evidencia visualmente as arestas
+    retidas pelo grafo em três geometrias representativas (poliedro, forma mista
+    e modelo orgânico), destacando o vazamento entre superfícies em $\lambda=0.5$
+    e a separação limpa recuperada em $\lambda=20.0$.
+
+    \subsection{Robustez sob ruído gaussiano nas normais}
+
+    Diferentemente da Tabela~\ref{tab:ruido} (ruído apenas nas posições), a
+    Tabela~\ref{tab:ruido-normais} e a Figura~\ref{fig:ruido-normais} avaliam a
+    perturbação gaussiana aplicada diretamente aos vetores normais do cubo
+    ($\sigma_n \in [0, 0.40]$, $\epsilon=2.1$).
+
+    \begin{table}[ht]
+        \centering
+        \caption{Efeito do ruído gaussiano nas normais do cubo ($\epsilon=2.1$, semente $1335$). Formato: Componentes / Isolados (Cross-face).}
+        \label{tab:ruido-normais}
+        \footnotesize
+        \setlength{\tabcolsep}{3.0pt}
+
+        \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ccccc@{}}
+            \toprule
+            $\boldsymbol{\sigma_n}$ & \textbf{Binário} & \textbf{Quad. (0.5)} & \textbf{Quad. (20.0)} & \textbf{Quad. (36.0)} \\
+            \midrule
+            0.00 & 6 / 0 (0) & 1 / 0 (1022) & 6 / 0 (0) & 6 / 0 (0) \\
+            0.10 & 6 / 0 (0) & 1 / 0 (1037) & 7 / 0 (0) & 7 / 0 (0) \\
+            0.20 & 9 / 3 (0) & 1 / 0 (1046) & 6 / 0 (1) & 9 / 1 (0) \\
+            0.30 & 25 / 22 (12) & 1 / 0 (1053) & 5 / 2 (14) & 39 / 22 (4) \\
+            0.40 & 75 / 62 (39) & 1 / 0 (1039) & 35 / 23 (30) & 101 / 74 (13) \\
+            \bottomrule
+        \end{tabular*}
+    \end{table}
+
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=0.95\textwidth]{images/figura7_ruido_normais}
+        \caption{Comportamento do CASING binário e do quadrático sob ruído gaussiano crescente nas normais do cubo ($\epsilon=2.1$, semente $1335$): (a) número total de componentes conexas; (b) explosão de pontos isolados (\textit{singletons}). A transição contínua com $\lambda=20.0$ atenua fortemente a desconexão de pontos individuais em relação ao degrau binário.}
+        \label{fig:ruido-normais}
+    \end{figure*}
+
+    Para perturbações moderadas ($\sigma_n=0.10$), o CASING binário mantém
+    $6$ componentes porque desvios angulares abaixo de $31.79^\circ$ ainda
+    recebem penalidade unitária. Porém, a partir de $\sigma_n=0.20$, o degrau
+    abrupto de $10\times$ desconecta rapidamente pontos individuais cujas normais
+    cruzam o limiar $\tau=0.85$, elevando os pontos isolados de $3$
+    ($\sigma_n=0.20$) para $22$ ($\sigma_n=0.30$) e $62$ ($\sigma_n=0.40$). A
+    penalidade quadrática com $\lambda=20.0$ mitiga severamente esse colapso de
+    conectividade (reduzindo os pontos isolados para $0$, $2$ e $23$ nos mesmos
+    níveis de ruído), enquanto $\lambda=36.0$ mostra-se sensível demais a desvios
+    elevados, reforçando o papel de $\lambda=20.0$ como ponto de equilíbrio.
+
+    \subsection{Avaliação no dataset de nuvens de pontos 3D}
+
+    A Tabela~\ref{tab:datasets-reais} apresenta os resultados quantitativos sobre
+    as quatro nuvens de pontos 3D de referência armazenadas em
+    \texttt{datasets/*.ply} ($N=1000$ pontos cada, $\epsilon=2.1$, $\rho=0.0$).
+
+    \begin{table*}[t]
+        \centering
+        \caption{Comparação entre CASING binário e quadrático no dataset de nuvens de pontos 3D ($N=1000$, $\epsilon=2.1$, $\rho=0.0$). Formato: Arestas / Componentes (Pontos isolados).}
+        \label{tab:datasets-reais}
+        \footnotesize
+        \setlength{\tabcolsep}{4.0pt}
+
+        \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+            \toprule
+            \textbf{Dataset 3D} & \textbf{Binário ($\tau=0.85$)} & \textbf{Quad. ($\lambda=0.5$)} & \textbf{Quad. ($\lambda=5.0$)} & \textbf{Quad. ($\lambda=20.0$)} & \textbf{Quad. ($\lambda=36.0$)} \\
+            \midrule
+            Stanford Bunny & 8445 / 4 (2) & 18326 / 1 (0) & 11522 / 1 (0) & 7198 / 2 (1) & 5590 / 4 (3) \\
+            Stanford Armadillo & 4607 / 29 (22) & 17807 / 1 (0) & 9347 / 1 (0) & 4906 / 5 (4) & 3510 / 22 (14) \\
+            Trefoil Knot & 4364 / 8 (7) & 19819 / 1 (0) & 9660 / 1 (0) & 5652 / 1 (0) & 4371 / 1 (0) \\
+            Redwood Fragment & 4451 / 194 (169) & 7957 / 1 (0) & 5886 / 5 (2) & 4882 / 29 (12) & 4494 / 68 (34) \\
+            \bottomrule
+        \end{tabular*}
+    \end{table*}
+
+    Os resultados sobre o dataset de nuvens de pontos 3D evidenciam de forma
+    contundente a limitação prática da penalidade binária em geometrias reais e
+    curvas:
+
+    \begin{itemize}
+        \item No \textit{Trefoil Knot} (variedade tubular única e contínua), o
+        CASING binário fragmenta o modelo em $8$ componentes com $7$ pontos
+        isolados devido à curvatura local exceder $31.79^\circ$. O CASING
+        quadrático preserva a variedade completamente íntegra ($1$ componente e
+        $0$ isolados) em \textbf{todos} os valores testados de $\lambda$,
+        inclusive em $\lambda=36.0$.
+
+        \item No \textit{Stanford Armadillo}, o CASING binário gera $29$
+        componentes ($22$ pontos isolados nas extremidades e dobras), enquanto o
+        quadrático com $\lambda=20.0$ reduz a fragmentação em $82.8\%$ (para $5$
+        componentes e apenas $4$ isolados), mantendo um grafo mais denso e
+        coerente ($4906$ vs. $4607$ arestas).
+
+        \item No \textit{Redwood Fragment} (escaneamento RGB-D real com ruído de
+        sensor), o degrau binário desconecta $169$ pontos individuais ($16.9\%$
+        da nuvem), totalizando $194$ componentes. Com $\lambda=20.0$, o CASING
+        quadrático reduz os pontos isolados para apenas $12$ (queda de $92.9\%$)
+        e consolida $29$ componentes estruturais; mesmo em $\lambda=36.0$,
+        mantém $80\%$ menos isolados ($34$ vs. $169$) que o método binário.
+    \end{itemize}
+
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=0.92\textwidth]{images/figura6_comparacao_datasets_reais}
+        \caption{Comparação visual das arestas mantidas e componentes conexas ($\epsilon=2.1$) sobre nuvens do dataset 3D ($N=1000$): \textit{Trefoil Knot}, \textit{Stanford Armadillo} e \textit{Redwood Fragment}. O CASING binário (esquerda) produz elevada fragmentação por pontos isolados em regiões curvas e ruidosas; o quadrático com $\lambda=0.5$ (centro) agrupa excessivamente o grafo; já o quadrático calibrado com $\lambda=20.0$ (direita) preserva a continuidade das superfícies reais com drástica redução de \textit{singletons}.}
+        \label{fig:comparacao-datasets}
+    \end{figure*}
+
+    A Figura~\ref{fig:comparacao-datasets} ilustra o grafo de arestas sobre o
+    dataset 3D, confirmando visualmente a supressão dos fragmentos espúrios no
+    \textit{Redwood Fragment}, no \textit{Stanford Armadillo} e no
+    \textit{Trefoil Knot}.
+
     \subsection{Síntese dos resultados}
 
-    Os resultados podem ser sintetizados em três observações principais: (i) o
-    CASING principal recuperou as seis faces do cubo com $\epsilon=2.1$, sem
-    conexões \textit{cross-face}; (ii) a configuração manteve as seis componentes
-    nos testes com ruído gaussiano nas coordenadas (com normais analíticas
-    preservadas); e (iii) nenhuma das alternativas experimentais avaliadas
-    (sigmoide e descritores de PCA) trouxe ganho de segmentação que justificasse
-    sua incorporação ao método principal.
+    Os resultados podem ser sintetizados em quatro conclusões empíricas: (i) no
+    cubo sintético limpo, o CASING binário com $\epsilon=2.1$ recupera
+    exatamente as seis faces sem arestas \textit{cross-face}, superando as
+    alternativas sigmoide e baseadas em PCA avaliadas isoladamente sobre o cubo;
+    (ii) a penalidade quadrática com valor inicial $\lambda=0.5$ é branda demais
+    para bloquear quinas de $90^\circ$ sob $\epsilon=2.1$; (iii) quando
+    calibrada em $\lambda=20.0$, a penalidade quadrática iguala integralmente o
+    desempenho do CASING binário em poliedros e formas mistas (cubo, tetraedro,
+    bloco em L, cilindro e cone, com zero conexões \textit{cross-region}); e
+    (iv) em superfícies curvas, normais perturbadas e nuvens de pontos 3D reais,
+    a formulação quadrática supera claramente a binária ao evitar o salto
+    descontínuo em $31.79^\circ$, reduzindo em até $92.9\%$ o número de pontos
+    isolados no \textit{Redwood Fragment}.
 
     \begin{figure}[ht]
         \centering
         \includegraphics[width=\columnwidth]{images/figura3_segmentacao_cubo}
-        \caption{Resultado da segmentação do cubo sintético pelo CASING ($\epsilon=2.1$, 900 pontos, 5867 arestas e seis componentes conexas correspondentes às faces).}
+        \caption{Resultado da segmentação do cubo sintético pelo CASING binário ($\epsilon=2.1$, 900 pontos, 5867 arestas e seis componentes conexas correspondentes às faces).}
         \label{fig:segmentacao-cubo}
     \end{figure}
 
-    O resultado visual do grafo segmentado é apresentado na
-    Figura~\ref{fig:segmentacao-cubo}, complementando a análise quantitativa das
-    tabelas.
+    O resultado detalhado do grafo segmentado no cubo de referência é
+    apresentado na Figura~\ref{fig:segmentacao-cubo}.
 
 % =============================================================================
     \section{Discussão}
 % =============================================================================
 
-    Os resultados no cubo sintético fornecem evidência inicial de que a
-    penalização baseada na orientação das normais permite preservar a separação
-    entre faces com orientações distintas enquanto mantém a conectividade interna
-    de cada superfície. A comparação entre $\epsilon=1.8$ e $\epsilon=2.1$ mostra,
-    porém, que a escolha do limiar é sensível a regiões localmente mais esparsas:
-    mesmo sem conexões indevidas entre faces, um limiar restritivo pode fragmentar
-    pequenos grupos de pontos dentro de uma mesma face.
+    A ampliação dos experimentos além do cubo sintético inicial revelou nuances
+    decisivas que não eram visíveis na etapa anterior. Em poliedros limpos com
+    normais analíticas (\textit{Cubo}, \textit{Tetraedro} e \textit{Bloco em L}),
+    o CASING binário ($\tau=0.85$, $\gamma=10.0$) apresenta comportamento
+    exemplar porque todas as conexões intra-face possuem $\theta=0^\circ$
+    ($P=1.0$), enquanto todas as quinas superam largamente $\theta_\tau \approx
+    31.79^\circ$ ($P=10.0$). Por essa razão, extensões avaliadas apenas no cubo
+    limpo — como a sigmoide não normalizada e os descritores de PCA
+    (\textit{Surface Variation}, $\lambda_3$ e orientação do primeiro autovetor)
+    — não demonstraram vantagem, pois só podiam reduzir a conectividade interna
+    sem melhorar uma separação que já era exata.
 
-    Os testes com ruído gaussiano de desvio padrão $0.01$ (e $0.10$ no experimento
-    complementar de Surface Variation) preservaram as seis componentes sem arestas
-    \textit{cross-face}. Contudo, esse resultado deve ser interpretado com cautela,
-    pois o ruído foi aplicado apenas às coordenadas espaciais, mantendo intactas as
-    normais analíticas das faces. Em nuvens de pontos reais, nas quais as normais
-    precisam ser estimadas a partir de vizinhanças ruidosas, erros de estimação e
-    inversões de orientação afetam diretamente o produto escalar
-    \eqref{eq:similaridade_normais} utilizado na penalização \parencite{hackel2016contour}.
+    Entretanto, ao avançar para formas curvas (\textit{Trefoil Knot},
+    \textit{Gato 3D}), modelos escaneados articulados (\textit{Stanford
+    Armadillo}), perturbação direta nas normais ($\sigma_n \geq 0.20$) e
+    escaneamentos RGB-D reais (\textit{Redwood Fragment}), emergiu a principal
+    fragilidade estrutural da penalidade binária: sua descontinuidade em
+    $\theta_\tau \approx 31.79^\circ$. Sempre que a curvatura local ou o ruído
+    de estimação das normais \parencite{hackel2016contour} empurra o produto
+    escalar para $s(a,b) \leq 0.85$, o custo da aresta salta instantaneamente dez
+    vezes, desconectando pontos isolados e pulverizando superfícies contínuas
+    (169 \textit{singletons} no \textit{Redwood Fragment} e 62 no cubo sob
+    $\sigma_n=0.40$).
 
-    As investigações de penalização sigmoide e de PCA cumpriram o papel de avaliar
-    empiricamente possíveis extensões antes de alterar o algoritmo principal. No
-    caso da sigmoide, a ausência de saturação exata em $P=1$ para normais
-    paralelas reduziu drasticamente a conectividade interna e fragmentou o cubo em
-    onze componentes. Nos testes com PCA, embora Surface Variation e $\lambda_3$
-    respondam à proximidade das quinas, sua incorporação multiplicativa ou teve
-    efeito negligenciável ($\lambda_3$) ou reintroduziu fragmentação na Face~3
-    (Surface Variation e orientação do autovetor principal), demonstrando que
-    sensibilidade geométrica isolada não garante ganho de segmentação.
+    A comparação direta entre os dois métodos demonstra que a penalidade
+    quadrática angular $P_{\mathrm{quad}}(a,b)=1+\lambda(\theta/\pi)^2$ oferece
+    um mecanismo contínuo mais adequado para nuvens de pontos heterogêneas, mas
+    evidencia igualmente a importância da calibração de $\lambda$ em relação a
+    $\epsilon$. Com $\lambda=0.5$, o fator em $90^\circ$ é apenas $1.125$,
+    insuficiente para impedir conexões entre faces sob $\epsilon=2.1$. Já com
+    $\lambda=20.0$ ($P(90^\circ)=6.0$), obtém-se um equilíbrio notável: quinas
+    ortogonais e arestas vivas são bloqueadas com eficácia idêntica à do método
+    binário, enquanto ângulos intermediários de $30^\circ$–$45^\circ$ recebem
+    penalidade moderada ($1.56$–$2.25$), preservando a integridade de variedades
+    curvas e reduzindo drasticamente a explosão de pontos isolados sob ruído.
+    Observa-se ainda um compromisso inerente sob ruído extremo nas normais
+    ($\sigma_n \geq 0.30$): valores intermediários de $\lambda$ preservam muito
+    mais a conectividade interna, mas podem tolerar um pequeno número de arestas
+    \textit{cross-face} quando normais de faces adjacentes são fortemente
+    corrompidas em direções convergentes.
 
-    Além da dependência de normais analíticas nos testes atuais, a principal
-    limitação desta etapa é o uso de uma única geometria sintética regular com
-    faces planas e descontinuidades de $90^\circ$. Esse cenário valida o mecanismo
-    básico da penalização, mas não permite generalizar o comportamento do CASING
-    para superfícies curvas, transições suaves de curvatura, variações acentuadas
-    de densidade ou nuvens de pontos reais. Avaliar esses cenários — incluindo a
-    análise dos diagramas de persistência já produzidos pelo pipeline e a
-    estimação automática de normais sob ruído — constitui o próximo passo natural
-    da pesquisa, permitindo também verificar se os descritores de PCA podem ser
-    úteis em geometrias mais complexas.
+    Em termos de aplicabilidade prática, os resultados indicam uma diretriz
+    clara: o CASING binário permanece uma escolha simples e eficiente para
+    modelos CAD estritamente poliédricos com normais limpas; já o CASING
+    quadrático calibrado ($\lambda \approx 20$) mostra-se superior para cenários
+    mistos, superfícies curvas e nuvens reais provenientes de sensores 3D,
+    exigindo apenas um único parâmetro contínuo de intensidade. Como limitações
+    remanescentes, destacam-se a complexidade quadrática $O(N^2)$ no cálculo
+    completo da matriz de distâncias — que motivou a subamostragem para
+    $N=1000$ pontos no dataset — e a escolha manual de $\lambda$ e $\epsilon$,
+    que ainda podem ser automatizadas a partir da estatística local de curvatura
+    e da persistência topológica.
 
 % =============================================================================
     \section{Conclusão}
 % =============================================================================
 
-    Este trabalho apresentou a implementação e a avaliação inicial do CASING como
-    uma extensão do SING para segmentação de nuvens de pontos 3D, incorporando uma
-    penalização baseada na orientação das normais ao critério de distância do
-    grafo de vizinhança.
+    Este trabalho apresentou a implementação, a extensão com penalidade
+    quadrática angular e a avaliação comparativa do CASING como uma evolução do
+    SING para segmentação de nuvens de pontos 3D.
 
-    Sobre o cubo sintético de 900 pontos (semente $1335$), a configuração com
-    $\epsilon=2.1$, $\tau=0.85$, $\gamma=10.0$ e $\rho=0.0$ recuperou exatamente
-    as seis faces como componentes conexas (5867 arestas e zero conexões
-    \textit{cross-face}), eliminando a fragmentação observada em $\epsilon=1.8$ e
-    mantendo a separação sob ruído posicional de $0.01$ com normais analíticas
-    preservadas. As variantes experimentais testadas — penalização sigmoide e
-    medidas derivadas de PCA ($\lambda_3$, Surface Variation global/localizada e
-    orientação do autovetor principal) — não apresentaram melhoria de segmentação
-    nesse cenário e permaneceram separadas em scripts experimentais como registro
-    da investigação.
+    Na formulação original binária ($\epsilon=2.1$, $\tau=0.85$, $\gamma=10.0$,
+    $\rho=0.0$), o método separou com precisão todas as faces de poliedros
+    sintéticos com normais analíticas (cubo, tetraedro e bloco em L) e as
+    regiões de superfícies mistas (cilindro e cone) com zero arestas
+    \textit{cross-region}, enquanto variantes baseadas em sigmoide e descritores
+    de PCA não produziram ganhos no cubo limpo. A introdução da variante
+    quadrática (\texttt{cassing\_penality\_quadrad.py}), avaliada lado a lado
+    com o método binário em oito formas geométricas, sob ruído direto nas
+    normais e sobre um dataset de quatro nuvens 3D de referência
+    (\textit{Stanford Bunny}, \textit{Stanford Armadillo}, \textit{Trefoil Knot}
+    e \textit{Redwood Fragment}), demonstrou que: (i) $\lambda=0.5$ é
+    insuficiente para separar quinas de $90^\circ$ sob $\epsilon=2.1$; e (ii)
+    $\lambda=20.0$ iguala integralmente o CASING binário em quinas vivas ao
+    mesmo tempo em que reduz de forma expressiva a superfragmentação em curvas e
+    nuvens reais (reduzindo de 194 para 29 as componentes e de 169 para 12 os
+    pontos isolados no \textit{Redwood Fragment}).
 
-    Como trabalhos futuros, pretende-se ampliar a avaliação para modelos com
-    superfícies curvas, diferentes densidades de amostragem, nuvens de pontos
-    reais, estimação de normais sob diferentes níveis de ruído e exploração
-    quantitativa dos diagramas de persistência gerados via GUDHI.
+    Como trabalhos futuros, pretende-se otimizar a construção do grafo para
+    vizinhanças esparsas via $k$-NN (viabilizando nuvens densas com dezenas de
+    milhares de pontos), investigar a seleção automática de $\lambda$ e
+    $\epsilon$ guiada pelos diagramas de persistência do GUDHI e ampliar a
+    avaliação para benchmarks anotados de cenas reais completas com métricas
+    semânticas de segmentação.
 
 % =============================================================================
 % REFERÊNCIAS
