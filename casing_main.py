@@ -172,7 +172,7 @@ def main():
     )
     parser.add_argument("--pointsPerFace", type=int, default=150, help="Número de pontos por face para figuras poliédricas (padrão: 150 = 900 pontos no cubo)")
     parser.add_argument("--numPoints", type=int, default=None, help="Número total de pontos para a figura gerada (opcional; sobrescreve a derivação por --pointsPerFace)")
-    parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)")
+    parser.add_argument("--noise", type=float, default=0.0, help="Desvio padrão do ruído gaussiano a injetar nas coordenadas e nas normais dos pontos (padrão: 0.0)")
     parser.add_argument("--epsilon", type=float, default=2.1, help="Limiar epsilon do grafo CASING (padrão: 2.1)")
     parser.add_argument("--density", type=float, default=0.0, help="Expoente de densidade herdado do SING (padrão: 0.0)")
     parser.add_argument("--threshold", type=float, default=0.85, help="Threshold do produto escalar para descontinuidade normal (padrão: 0.85)")
@@ -185,6 +185,8 @@ def main():
         parser.error("--pointsPerFace deve ser maior ou igual a 1.")
     if args.numPoints is not None and args.numPoints < 1:
         parser.error("--numPoints deve ser maior ou igual a 1.")
+    if args.noise < 0.0:
+        parser.error("--noise deve ser maior ou igual a 0.0.")
 
     random.seed(1335)
     np.random.seed(1335)
@@ -192,8 +194,12 @@ def main():
     if args.filename:
         points, normals, pcd = readPointCloud(args.filename)
         if args.noise > 0.0:
+            if not pcd.has_normals():
+                pcd = prepare_casing_normals(pcd, k_neighbors=15)
+            points = points + np.random.normal(0.0, args.noise, size=points.shape)
+            pcd.points = o3d.utility.Vector3dVector(points)
             pcd = add_gaussian_noise(pcd, std_dev=args.noise)
-            points = np.asarray(pcd.points)
+            normals = np.asarray(pcd.normals)
     else:
         points, normals, pcd = generateShapePointCloud(
             shape=args.shape,
@@ -201,6 +207,9 @@ def main():
             num_points=args.numPoints,
             noise_std=args.noise,
         )
+        if args.noise > 0.0:
+            pcd = add_gaussian_noise(pcd, std_dev=args.noise)
+            normals = np.asarray(pcd.normals)
 
     processPointCloud(
         points, normals, pcd,

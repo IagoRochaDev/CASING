@@ -4,11 +4,14 @@ Penalidade Quadrática de Orientação (casing_penality_quadrad.py).
 
 Avalia ambos os métodos em três frentes:
 1. Formas geométricas sintéticas variadas (poliedros, superfícies mistas,
-   curvas suaves e modelos orgânicos) geradas por input.py;
-2. Robustez sob ruído gaussiano aplicado aos vetores normais no cubo;
+   curvas suaves e modelo orgânico Galinha 3D) geradas por input.py,
+   expondo 5 valores distintos de lambda;
+2. Robustez sob ruído gaussiano aplicado aos vetores normais no cubo,
+   incluindo variações dos parâmetros da penalidade binária (tau e gamma);
 3. Conjunto de nuvens de pontos 3D de referência (Stanford Bunny,
    Stanford Armadillo, Trefoil Knot e Redwood Indoor Fragment), exportado
-   de forma reprodutível em datasets/*.ply via Open3D.
+   de forma reprodutível em datasets/*.ply via Open3D, incluindo variações
+   da penalidade binária.
 
 Gera figuras comparativas em alta resolução em artigo_overleaf/images/.
 """
@@ -16,7 +19,6 @@ Gera figuras comparativas em alta resolução em artigo_overleaf/images/.
 import argparse
 import os
 import random
-import json
 import numpy as np
 import open3d as o3d
 from scipy.sparse.csgraph import connected_components
@@ -29,7 +31,6 @@ from mpl_toolkits.mplot3d.art3d import Line3DCollection
 from casing_geometry import computeCASINGDistances
 from casing_penality_quadrad import (
     computeCASINGDistancesQuadratic,
-    computeQuadraticOrientationPenalty,
 )
 from input import generateShapePointCloud, readPointCloud
 from main import extractSINGEdges
@@ -41,7 +42,20 @@ EPSILON = 2.1
 DENSITY = 0.0
 BINARY_THRESHOLD = 0.85
 BINARY_PENALTY = 10.0
-LAMBDA_GRID = [0.5, 5.0, 20.0, 36.0]
+
+# 5 valores distintos de lambda para a penalidade quadrática
+LAMBDA_GRID = [0.5, 5.0, 10.0, 20.0, 36.0]
+
+# Configurações adicionais da penalidade binária (tau, gamma) para avaliar
+# fragmentação e pontos isolados
+BINARY_VARIANTS = [
+    ("b_t085_g2",  r"Bin. ($\tau=0.85,\ \gamma=2$)",  0.85, 2.0),
+    ("b_t085_g5",  r"Bin. ($\tau=0.85,\ \gamma=5$)",  0.85, 5.0),
+    ("b_t085_g10", r"Bin. ($\tau=0.85,\ \gamma=10$)", 0.85, 10.0),
+    ("b_t085_g20", r"Bin. ($\tau=0.85,\ \gamma=20$)", 0.85, 20.0),
+    ("b_t070_g10", r"Bin. ($\tau=0.70,\ \gamma=10$)", 0.70, 10.0),
+    ("b_t095_g10", r"Bin. ($\tau=0.95,\ \gamma=10$)", 0.95, 10.0),
+]
 
 DATASETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datasets")
 IMAGES_DIR = os.path.join(
@@ -50,16 +64,16 @@ IMAGES_DIR = os.path.join(
 
 # Paleta coerente com drawCasingGraph (casing_main.py)
 COMPONENT_COLORS = np.array([
-    [0.88, 0.18, 0.18],  # vermelho
-    [0.16, 0.42, 0.88],  # azul
-    [0.16, 0.68, 0.28],  # verde
-    [0.92, 0.58, 0.08],  # laranja
-    [0.62, 0.26, 0.78],  # roxo
-    [0.08, 0.68, 0.68],  # ciano
-    [0.78, 0.36, 0.18],  # marrom
-    [0.86, 0.28, 0.62],  # magenta
-    [0.45, 0.62, 0.15],  # oliva
-    [0.35, 0.35, 0.45],  # cinza-azulado
+    [0.86, 0.16, 0.16],  # vermelho
+    [0.14, 0.40, 0.86],  # azul
+    [0.14, 0.65, 0.26],  # verde
+    [0.90, 0.54, 0.06],  # laranja
+    [0.58, 0.24, 0.76],  # roxo
+    [0.06, 0.64, 0.66],  # ciano
+    [0.74, 0.34, 0.16],  # marrom
+    [0.84, 0.24, 0.58],  # magenta
+    [0.42, 0.58, 0.12],  # oliva
+    [0.32, 0.34, 0.46],  # cinza-azulado
 ])
 
 
@@ -110,7 +124,6 @@ def get_synthetic_region_labels(shape: str, n_points: int, n_points_per_face: in
     if shape in ("cube", "tetrahedron", "pyramid", "octahedron", "prism", "l_block"):
         return np.arange(n_points) // n_points_per_face
     if shape == "cylinder":
-        # generateCylinderPointCloud usa pesos [1, 1, 4] sobre 6 * n_points_per_face
         n_b = n_points // 6
         n_t = n_points // 6
         n_l = n_points - n_b - n_t
@@ -120,14 +133,12 @@ def get_synthetic_region_labels(shape: str, n_points: int, n_points_per_face: in
             np.full(n_l, 2, dtype=int),
         ])
     if shape == "cone":
-        # generateConePointCloud usa pesos [radius=0.5, slant=hypot(0.5, 1.0)]
         radius, height = 0.5, 1.0
         slant = np.hypot(radius, height)
         weights = np.array([radius, slant])
         weights = weights / weights.sum()
         n_base = int(np.floor(weights[0] * n_points))
         n_lat = n_points - n_base
-        # Verifica ajuste de resto idêntico a _distribute_counts
         rem = weights * n_points - np.floor(weights * n_points)
         if np.argmax(rem) == 0 and (n_base + int(np.floor(weights[1] * n_points)) < n_points):
             n_base += 1
@@ -196,14 +207,14 @@ def run_synthetic_benchmark():
         ("cone", "Cone", 2),
         ("sphere", "Esfera", 1),
         ("torus", "Toro", 1),
-        ("cat", "Gato", None),
+        ("chicken", "Galinha 3D", None),
     ]
     results = {}
     cached_clouds = {}
 
-    print("\n" + "=" * 78)
-    print("EXPERIMENTO 1: FORMAS GEOMÉTRICAS SINTÉTICAS (seed=1335, eps=2.1)")
-    print("=" * 78)
+    print("\n" + "=" * 96)
+    print("EXPERIMENTO 1: FORMAS GEOMÉTRICAS SINTÉTICAS (seed=1335, eps=2.1, 5 valores de lambda)")
+    print("=" * 96)
     for shape, label_pt, ideal_comp in shapes:
         reset_seeds(SEED)
         pts, norms, _ = generateShapePointCloud(shape=shape, n_points_per_face=150)
@@ -231,18 +242,17 @@ def run_synthetic_benchmark():
             "binary": res_bin,
             "quadratic": quad_results,
         }
-        if shape in ("cube", "cylinder", "cat"):
+        if shape in ("cube", "cylinder", "chicken"):
             cached_clouds[shape] = (pts, norms, res_bin, quad_results)
 
-        cf_b = res_bin["cross_region"] if res_bin["cross_region"] is not None else "-"
-        cf_q05 = quad_results[0.5]["cross_region"] if quad_results[0.5]["cross_region"] is not None else "-"
-        cf_q20 = quad_results[20.0]["cross_region"] if quad_results[20.0]["cross_region"] is not None else "-"
+        def _fmt(r):
+            cf = f"({r['cross_region']})" if r["cross_region"] is not None else ""
+            return f"{r['n_edges']}/{r['n_components']}{cf}"
+
         print(
             f"{label_pt:11s} (N={len(pts):4d}) | "
-            f"Bin: e={res_bin['n_edges']:5d}, c={res_bin['n_components']:2d}, cf={str(cf_b):>4s} | "
-            f"Q(0.5): e={quad_results[0.5]['n_edges']:5d}, c={quad_results[0.5]['n_components']:2d}, cf={str(cf_q05):>4s} | "
-            f"Q(20): e={quad_results[20.0]['n_edges']:5d}, c={quad_results[20.0]['n_components']:2d}, cf={str(cf_q20):>4s} | "
-            f"Q(36): e={quad_results[36.0]['n_edges']:5d}, c={quad_results[36.0]['n_components']:2d}"
+            f"Bin: {_fmt(res_bin):13s} | "
+            + " | ".join(f"L={lam:g}: {_fmt(quad_results[lam]):13s}" for lam in LAMBDA_GRID)
         )
 
     return results, cached_clouds
@@ -252,9 +262,9 @@ def run_normal_noise_benchmark():
     sigmas = [0.0, 0.10, 0.20, 0.30, 0.40]
     results = {}
 
-    print("\n" + "=" * 78)
-    print("EXPERIMENTO 2: RUÍDO GAUSSIANO NAS NORMAIS DO CUBO (seed=1335, eps=2.1)")
-    print("=" * 78)
+    print("\n" + "=" * 96)
+    print("EXPERIMENTO 2: RUÍDO GAUSSIANO NAS NORMAIS DO CUBO — VARIAÇÕES BINÁRIAS VS. QUADRÁTICA")
+    print("=" * 96)
     for sig in sigmas:
         reset_seeds(SEED)
         pts, norms, pcd = generateShapePointCloud(shape="cube", n_points_per_face=150)
@@ -263,11 +273,13 @@ def run_normal_noise_benchmark():
             norms = np.asarray(pcd.normals)
         regions = get_synthetic_region_labels("cube", len(pts), n_points_per_face=150)
 
-        dist_bin, _ = computeCASINGDistances(
-            pts, norms, density=DENSITY,
-            threshold=BINARY_THRESHOLD, penalty_val=BINARY_PENALTY,
-        )
-        res_bin = evaluate_graph(dist_bin, epsilon=EPSILON, region_labels=regions)
+        bin_results = {}
+        for key, _lbl, tau, gamma in BINARY_VARIANTS:
+            dist_b, _ = computeCASINGDistances(
+                pts, norms, density=DENSITY,
+                threshold=tau, penalty_val=gamma,
+            )
+            bin_results[key] = evaluate_graph(dist_b, epsilon=EPSILON, region_labels=regions)
 
         quad_results = {}
         for lam in LAMBDA_GRID:
@@ -278,13 +290,25 @@ def run_normal_noise_benchmark():
                 dist_q, epsilon=EPSILON, region_labels=regions
             )
 
-        results[sig] = {"binary": res_bin, "quadratic": quad_results}
+        results[sig] = {
+            "binary": bin_results["b_t085_g10"],
+            "binary_variants": bin_results,
+            "quadratic": quad_results,
+        }
+        print(f"sigma={sig:.2f}:")
         print(
-            f"sigma={sig:.2f} | "
-            f"Bin: e={res_bin['n_edges']:4d}, c={res_bin['n_components']:3d}, cf={res_bin['cross_region']:4d}, s1={res_bin['n_singletons']:2d} | "
-            f"Q(0.5): c={quad_results[0.5]['n_components']:2d}, cf={quad_results[0.5]['cross_region']:4d} | "
-            f"Q(20): e={quad_results[20.0]['n_edges']:4d}, c={quad_results[20.0]['n_components']:3d}, cf={quad_results[20.0]['cross_region']:4d}, s1={quad_results[20.0]['n_singletons']:2d} | "
-            f"Q(36): c={quad_results[36.0]['n_components']:3d}, s1={quad_results[36.0]['n_singletons']:2d}"
+            "  Binárias   : "
+            + " | ".join(
+                f"{k}: c={bin_results[k]['n_components']}, s1={bin_results[k]['n_singletons']}, cf={bin_results[k]['cross_region']}"
+                for k, _, _, _ in BINARY_VARIANTS
+            )
+        )
+        print(
+            "  Quadrática : "
+            + " | ".join(
+                f"L={lam:g}: c={quad_results[lam]['n_components']}, s1={quad_results[lam]['n_singletons']}, cf={quad_results[lam]['cross_region']}"
+                for lam in LAMBDA_GRID
+            )
         )
     return results
 
@@ -293,16 +317,19 @@ def run_dataset_benchmark(prepared_datasets):
     results = {}
     cached_clouds = {}
 
-    print("\n" + "=" * 78)
-    print("EXPERIMENTO 3: DATASET DE NUVENS DE PONTOS 3D (eps=2.1)")
-    print("=" * 78)
+    print("\n" + "=" * 96)
+    print("EXPERIMENTO 3: DATASET DE NUVENS DE PONTOS 3D — VARIAÇÕES BINÁRIAS VS. QUADRÁTICA")
+    print("=" * 96)
     for slug, display_name, path in prepared_datasets:
         pts, norms, _ = readPointCloud(path)
-        dist_bin, _ = computeCASINGDistances(
-            pts, norms, density=DENSITY,
-            threshold=BINARY_THRESHOLD, penalty_val=BINARY_PENALTY,
-        )
-        res_bin = evaluate_graph(dist_bin, epsilon=EPSILON)
+
+        bin_results = {}
+        for key, _lbl, tau, gamma in BINARY_VARIANTS:
+            dist_b, _ = computeCASINGDistances(
+                pts, norms, density=DENSITY,
+                threshold=tau, penalty_val=gamma,
+            )
+            bin_results[key] = evaluate_graph(dist_b, epsilon=EPSILON)
 
         quad_results = {}
         for lam in LAMBDA_GRID:
@@ -314,24 +341,33 @@ def run_dataset_benchmark(prepared_datasets):
         results[slug] = {
             "label": display_name,
             "n_points": len(pts),
-            "binary": res_bin,
+            "binary": bin_results["b_t085_g10"],
+            "binary_variants": bin_results,
             "quadratic": quad_results,
         }
         if slug in ("trefoil_knot", "stanford_armadillo", "redwood_fragment"):
-            cached_clouds[slug] = (display_name, pts, norms, res_bin, quad_results)
+            cached_clouds[slug] = (display_name, pts, norms, bin_results["b_t085_g10"], quad_results)
 
+        print(f"{display_name} (N={len(pts)}):")
         print(
-            f"{display_name:18s} (N={len(pts):4d}) | "
-            f"Bin: e={res_bin['n_edges']:5d}, c={res_bin['n_components']:3d}, s1={res_bin['n_singletons']:3d} | "
-            f"Q(0.5): e={quad_results[0.5]['n_edges']:5d}, c={quad_results[0.5]['n_components']:3d} | "
-            f"Q(20): e={quad_results[20.0]['n_edges']:5d}, c={quad_results[20.0]['n_components']:3d}, s1={quad_results[20.0]['n_singletons']:3d} | "
-            f"Q(36): e={quad_results[36.0]['n_edges']:5d}, c={quad_results[36.0]['n_components']:3d}, s1={quad_results[36.0]['n_singletons']:3d}"
+            "  Binárias   : "
+            + " | ".join(
+                f"{k}: e={bin_results[k]['n_edges']}, c={bin_results[k]['n_components']}, s1={bin_results[k]['n_singletons']}"
+                for k, _, _, _ in BINARY_VARIANTS
+            )
+        )
+        print(
+            "  Quadrática : "
+            + " | ".join(
+                f"L={lam:g}: e={quad_results[lam]['n_edges']}, c={quad_results[lam]['n_components']}, s1={quad_results[lam]['n_singletons']}"
+                for lam in LAMBDA_GRID
+            )
         )
     return results, cached_clouds
 
 
 # =============================================================================
-# GERAÇÃO DE FIGURAS DE QUALIDADE PUBLICÁVEL
+# GERAÇÃO DE FIGURAS DE ALTA DEFINIÇÃO COM ESCALA EQUILIBRADA PONTOS/ARESTAS
 # =============================================================================
 
 def _plot_3d_graph(
@@ -342,11 +378,12 @@ def _plot_3d_graph(
     title: str,
     elev: float = 22,
     azim: float = 35,
-    point_size: float = 7.0,
-    edge_alpha: float = 0.28,
+    point_size: float = 2.0,
+    edge_alpha: float = 0.46,
     edge_lw: float = 0.45,
-    max_edges_draw: int = 8500,
-    lim: float = 0.88,
+    max_edges_draw: int = 12000,
+    lim: float = 0.85,
+    title_fontsize: float = 7.6,
 ):
     pts = points - points.mean(axis=0)
     scale = np.max(np.abs(pts))
@@ -357,13 +394,18 @@ def _plot_3d_graph(
 
     if len(edges) > 0:
         edges_arr = np.asarray(edges, dtype=np.int32)
-        if len(edges_arr) > max_edges_draw:
-            step = max(1, len(edges_arr) // max_edges_draw)
+        n_total_edges = len(edges_arr)
+        if n_total_edges > max_edges_draw:
+            step = max(1, n_total_edges // max_edges_draw)
             edges_arr = edges_arr[::step]
+        # Ajusta transparência para manter nitidez mesmo em grafos muito densos (ex.: lambda=0.5)
+        alpha_eff = edge_alpha * min(1.0, 6500.0 / max(1, n_total_edges))
+        alpha_eff = float(np.clip(alpha_eff, 0.14, edge_alpha))
+        lw_eff = edge_lw * (0.78 if n_total_edges > 12000 else 1.0)
         segments = np.stack([pts[edges_arr[:, 0]], pts[edges_arr[:, 1]]], axis=1)
-        edge_colors = COMPONENT_COLORS[labels[edges_arr[:, 0]] % len(COMPONENT_COLORS)]
+        edge_colors = COMPONENT_COLORS[labels[edges_arr[:, 0]] % len(COMPONENT_COLORS)] * 0.90
         lc = Line3DCollection(
-            segments, colors=edge_colors, linewidths=edge_lw, alpha=edge_alpha
+            segments, colors=edge_colors, linewidths=lw_eff, alpha=alpha_eff
         )
         ax.add_collection3d(lc)
 
@@ -378,7 +420,35 @@ def _plot_3d_graph(
     ax.set_box_aspect([1, 1, 1])
     ax.view_init(elev=elev, azim=azim)
     ax.set_axis_off()
-    ax.set_title(title, fontsize=8.8, pad=1, fontweight="bold")
+    ax.set_title(title, fontsize=title_fontsize, pad=1.5, fontweight="bold")
+
+
+def generate_teaser_chicken_figure(cached_clouds):
+    """
+    Figura teaser (logo acima do Resumo): Galinha 3D sob 5 valores distintos de lambda.
+    """
+    os.makedirs(IMAGES_DIR, exist_ok=True)
+    pts, _norms, _res_bin, quad_res = cached_clouds["chicken"]
+
+    fig = plt.figure(figsize=(10.5, 2.25), dpi=400, facecolor="white")
+    for idx, lam in enumerate(LAMBDA_GRID):
+        res = quad_res[lam]
+        ax = fig.add_subplot(1, 5, idx + 1, projection="3d")
+        title = (
+            f"$\\lambda = {lam:g}$\n"
+            f"{res['n_components']} comp. | {res['n_edges']} ar. ({res['n_singletons']} isol.)"
+        )
+        _plot_3d_graph(
+            ax, pts, res["edges"], res["labels"], title=title,
+            elev=14, azim=-70, point_size=2.2, edge_alpha=0.46, edge_lw=0.48,
+            lim=0.66, title_fontsize=7.6,
+        )
+
+    plt.subplots_adjust(left=0.005, right=0.995, bottom=0.01, top=0.84, wspace=0.01)
+    out = os.path.join(IMAGES_DIR, "figura0_teaser_galinha.png")
+    fig.savefig(out, dpi=400, bbox_inches="tight", pad_inches=0.03, facecolor="white")
+    plt.close(fig)
+    print(f"[Figura] Salva {out}")
 
 
 def generate_penalty_curve_figure():
@@ -388,103 +458,112 @@ def generate_penalty_curve_figure():
     dots = np.cos(np.deg2rad(angles))
 
     p_bin = np.where(dots > BINARY_THRESHOLD, 1.0, BINARY_PENALTY)
-    p_q05 = 1.0 + 0.5 * (theta_norm ** 2)
-    p_q5 = 1.0 + 5.0 * (theta_norm ** 2)
-    p_q20 = 1.0 + 20.0 * (theta_norm ** 2)
-    p_q36 = 1.0 + 36.0 * (theta_norm ** 2)
+    lam_styles = [
+        (0.5,  "#2563eb", r"$\lambda=0.5$ (padrão)"),
+        (5.0,  "#16a34a", r"$\lambda=5.0$"),
+        (10.0, "#9333ea", r"$\lambda=10.0$"),
+        (20.0, "#ea580c", r"$\lambda=20.0$"),
+        (36.0, "#dc2626", r"$\lambda=36.0$"),
+    ]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.1), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.4, 2.85), dpi=350)
 
     # Painel (a): Visão geral 0-180°
-    ax1.plot(angles, p_bin, color="#1f2937", lw=2.0, ls="--", label=r"Binária ($\tau=0.85,\ \gamma=10$)")
-    ax1.plot(angles, p_q05, color="#2563eb", lw=1.8, label=r"Quadrática ($\lambda=0.5$, padrão)")
-    ax1.plot(angles, p_q5, color="#16a34a", lw=1.8, label=r"Quadrática ($\lambda=5.0$)")
-    ax1.plot(angles, p_q20, color="#ea580c", lw=1.9, label=r"Quadrática ($\lambda=20.0$)")
-    ax1.plot(angles, p_q36, color="#dc2626", lw=1.9, label=r"Quadrática ($\lambda=36.0$)")
-    ax1.axvline(np.rad2deg(np.arccos(BINARY_THRESHOLD)), color="#6b7280", ls=":", lw=1.0)
-    ax1.axvline(90.0, color="#9ca3af", ls=":", lw=1.0)
-    ax1.scatter([90.0, 90.0, 90.0], [1.125, 6.0, 10.0], color=["#2563eb", "#ea580c", "#dc2626"], s=24, zorder=5)
-    ax1.annotate(r"$\theta_\tau \approx 31.8^\circ$", xy=(31.8, 5.2), xytext=(36, 5.4), fontsize=7.5, color="#374151")
-    ax1.annotate(r"$90^\circ$: $P=10$", xy=(90, 10.0), xytext=(98, 10.8), fontsize=7.5, color="#dc2626")
-    ax1.annotate(r"$90^\circ$: $P=6$", xy=(90, 6.0), xytext=(98, 5.5), fontsize=7.5, color="#ea580c")
-    ax1.annotate(r"$90^\circ$: $P=1.125$", xy=(90, 1.125), xytext=(98, 1.8), fontsize=7.5, color="#2563eb")
+    ax1.plot(angles, p_bin, color="#1f2937", lw=1.9, ls="--", label=r"Binária ($\tau=0.85,\ \gamma=10$)")
+    for lam, color, lbl in lam_styles:
+        ax1.plot(angles, 1.0 + lam * (theta_norm ** 2), color=color, lw=1.65, label=lbl)
+
+    ax1.axvline(np.rad2deg(np.arccos(BINARY_THRESHOLD)), color="#6b7280", ls=":", lw=0.9)
+    ax1.axvline(90.0, color="#9ca3af", ls=":", lw=0.9)
+    ax1.scatter([90.0, 90.0, 90.0], [1.125, 6.0, 10.0], color=["#2563eb", "#ea580c", "#dc2626"], s=20, zorder=5)
+    ax1.annotate(r"$\theta_\tau \approx 31.8^\circ$", xy=(31.8, 5.2), xytext=(36, 5.4), fontsize=7.2, color="#374151")
+    ax1.annotate(r"$90^\circ$: $P=10$", xy=(90, 10.0), xytext=(98, 10.7), fontsize=7.2, color="#dc2626")
+    ax1.annotate(r"$90^\circ$: $P=6$", xy=(90, 6.0), xytext=(98, 5.4), fontsize=7.2, color="#ea580c")
+    ax1.annotate(r"$90^\circ$: $P=1.125$", xy=(90, 1.125), xytext=(98, 1.65), fontsize=7.2, color="#2563eb")
     ax1.set_xlim(0, 180)
     ax1.set_ylim(0.5, 13.0)
     ax1.set_xticks([0, 45, 90, 135, 180])
-    ax1.set_xlabel(r"Ângulo entre normais $\theta$ (graus)", fontsize=8.5)
-    ax1.set_ylabel(r"Fator de penalidade $P(\theta)$", fontsize=8.5)
-    ax1.set_title(r"(a) Comparação global ($0^\circ$ a $180^\circ$)", fontsize=9, fontweight="bold")
+    ax1.set_xlabel(r"Ângulo entre normais $\theta$ (graus)", fontsize=8.3)
+    ax1.set_ylabel(r"Fator de penalidade $P(\theta)$", fontsize=8.3)
+    ax1.set_title(r"(a) Comparação global ($0^\circ$ a $180^\circ$)", fontsize=8.8, fontweight="bold")
     ax1.grid(True, alpha=0.3, lw=0.6)
-    ax1.legend(fontsize=6.9, loc="upper left", frameon=True, framealpha=0.92)
+    ax1.legend(fontsize=6.5, loc="upper left", frameon=True, framealpha=0.92)
 
-    # Painel (b): Zoom na região de curvatura suave e quina (0-95°)
-    ax2.plot(angles, p_bin, color="#1f2937", lw=2.0, ls="--", label="Binária")
-    ax2.plot(angles, p_q05, color="#2563eb", lw=1.8, label=r"$\lambda=0.5$")
-    ax2.plot(angles, p_q5, color="#16a34a", lw=1.8, label=r"$\lambda=5.0$")
-    ax2.plot(angles, p_q20, color="#ea580c", lw=1.9, label=r"$\lambda=20.0$")
-    ax2.plot(angles, p_q36, color="#dc2626", lw=1.9, label=r"$\lambda=36.0$")
+    # Painel (b): Zoom 0-95°
+    ax2.plot(angles, p_bin, color="#1f2937", lw=1.9, ls="--", label="Binária")
+    for lam, color, _ in lam_styles:
+        ax2.plot(angles, 1.0 + lam * (theta_norm ** 2), color=color, lw=1.65, label=rf"$\lambda={lam:g}$")
+
     ax2.axvspan(0, 31.8, color="#e0f2fe", alpha=0.45, label="Zona plana/suave")
     ax2.axvspan(31.8, 55.0, color="#fef3c7", alpha=0.45, label="Curvatura moderada")
     ax2.set_xlim(0, 95)
     ax2.set_ylim(0.5, 11.2)
     ax2.set_xticks([0, 15, 31.8, 45, 60, 90])
-    ax2.set_xticklabels(["0°", "15°", "31.8°", "45°", "60°", "90°"], fontsize=7.5)
-    ax2.set_xlabel(r"Ângulo entre normais $\theta$ (graus)", fontsize=8.5)
-    ax2.set_ylabel(r"Fator de penalidade $P(\theta)$", fontsize=8.5)
-    ax2.set_title(r"(b) Transição em curvatura moderada vs. quina de $90^\circ$", fontsize=9, fontweight="bold")
+    ax2.set_xticklabels(["0°", "15°", "31.8°", "45°", "60°", "90°"], fontsize=7.3)
+    ax2.set_xlabel(r"Ângulo entre normais $\theta$ (graus)", fontsize=8.3)
+    ax2.set_ylabel(r"Fator de penalidade $P(\theta)$", fontsize=8.3)
+    ax2.set_title(r"(b) Transição em curvatura moderada vs. quina de $90^\circ$", fontsize=8.8, fontweight="bold")
     ax2.grid(True, alpha=0.3, lw=0.6)
-    ax2.legend(fontsize=6.8, loc="upper left", ncol=2, frameon=True, framealpha=0.92)
+    ax2.legend(fontsize=6.4, loc="upper left", ncol=2, frameon=True, framealpha=0.92)
 
     plt.tight_layout()
     out = os.path.join(IMAGES_DIR, "figura4_curva_penalidade.png")
-    fig.savefig(out, dpi=300, bbox_inches="tight", facecolor="white")
+    fig.savefig(out, dpi=350, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"[Figura] Salva {out}")
 
 
 def generate_synthetic_comparison_figure(cached_clouds):
+    """
+    Comparação visual 3x6: Cubo, Cilindro e Galinha 3D para Binário + 5 valores de lambda.
+    Escala fina de pontos e arestas nítidas em 400 DPI.
+    """
     os.makedirs(IMAGES_DIR, exist_ok=True)
     rows = [
-        ("cube", "Cubo (900 pts)", 24, 38, 0.88),
-        ("cylinder", "Cilindro (900 pts)", 20, 35, 0.82),
-        ("cat", "Gato 3D (1050 pts)", 18, 40, 0.68),
+        ("cube", "Cubo", 24, 38, 0.90),
+        ("cylinder", "Cilindro", 20, 35, 0.82),
+        ("chicken", "Galinha 3D", 14, -70, 0.66),
     ]
-    fig = plt.figure(figsize=(8.6, 8.0), dpi=300, facecolor="white")
+    n_cols = 1 + len(LAMBDA_GRID)
+    fig = plt.figure(figsize=(11.6, 5.75), dpi=400, facecolor="white")
 
-    for r_idx, (shape, row_title, elev, azim, lim) in enumerate(rows):
-        pts, norms, res_bin, quad_res = cached_clouds[shape]
-        cols = [
-            (f"{row_title}\nBinário: {res_bin['n_components']} comp., {res_bin['n_edges']} ar.", res_bin),
-            (f"Quadrático ($\\lambda=0.5$)\n{quad_res[0.5]['n_components']} comp., {quad_res[0.5]['n_edges']} ar.", quad_res[0.5]),
-            (f"Quadrático ($\\lambda=20.0$)\n{quad_res[20.0]['n_components']} comp., {quad_res[20.0]['n_edges']} ar.", quad_res[20.0]),
-        ]
-        for c_idx, (title, res) in enumerate(cols):
-            ax = fig.add_subplot(3, 3, r_idx * 3 + c_idx + 1, projection="3d")
+    for r_idx, (shape, row_label, elev, azim, lim) in enumerate(rows):
+        pts, _norms, res_bin, quad_res = cached_clouds[shape]
+        panels = [(f"{row_label} — Binário\n{res_bin['n_components']} comp., {res_bin['n_edges']} ar.", res_bin)]
+        for lam in LAMBDA_GRID:
+            qr = quad_res[lam]
+            header = f"$\\lambda={lam:g}$" if r_idx > 0 else f"Quad. ($\\lambda={lam:g}$)"
+            panels.append((f"{header}\n{qr['n_components']} comp., {qr['n_edges']} ar.", qr))
+
+        for c_idx, (title, res) in enumerate(panels):
+            ax = fig.add_subplot(len(rows), n_cols, r_idx * n_cols + c_idx + 1, projection="3d")
             _plot_3d_graph(
                 ax, pts, res["edges"], res["labels"], title=title,
-                elev=elev, azim=azim, point_size=7.5, edge_alpha=0.25, edge_lw=0.40,
-                lim=lim,
+                elev=elev, azim=azim, point_size=1.7, edge_alpha=0.45, edge_lw=0.40,
+                lim=lim, title_fontsize=7.2,
             )
 
-    plt.subplots_adjust(wspace=0.01, hspace=0.12)
+    plt.subplots_adjust(left=0.005, right=0.995, bottom=0.01, top=0.94, wspace=0.01, hspace=0.22)
     out = os.path.join(IMAGES_DIR, "figura5_comparacao_formas_sinteticas.png")
-    fig.savefig(out, dpi=300, bbox_inches="tight", facecolor="white")
+    fig.savefig(out, dpi=400, bbox_inches="tight", pad_inches=0.04, facecolor="white")
     plt.close(fig)
     print(f"[Figura] Salva {out}")
 
 
 def generate_dataset_comparison_figure(cached_clouds):
+    """
+    Comparação visual 3x3 sobre o dataset 3D com pontos menores e arestas bem definidas.
+    """
     os.makedirs(IMAGES_DIR, exist_ok=True)
     rows = [
-        ("trefoil_knot", "Trefoil Knot (1000 pts)", 26, 35, 0.78),
-        ("stanford_armadillo", "Stanford Armadillo (1000 pts)", 14, -75, 0.68),
-        ("redwood_fragment", "Redwood Fragment (1000 pts)", 25, -60, 0.68),
+        ("trefoil_knot", "Trefoil Knot", 26, 35, 0.76),
+        ("stanford_armadillo", "Stanford Armadillo", 14, -75, 0.65),
+        ("redwood_fragment", "Redwood Fragment", 25, -60, 0.65),
     ]
-    fig = plt.figure(figsize=(8.6, 8.0), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(8.2, 5.9), dpi=400, facecolor="white")
 
     for r_idx, (slug, row_title, elev, azim, lim) in enumerate(rows):
-        _, pts, norms, res_bin, quad_res = cached_clouds[slug]
-        # Ajusta eixos para orientação vertical intuitiva do Armadillo / Redwood
+        _, pts, _norms, res_bin, quad_res = cached_clouds[slug]
         pts_plot = pts.copy()
         if slug == "stanford_armadillo":
             pts_plot = pts[:, [0, 2, 1]]
@@ -494,7 +573,7 @@ def generate_dataset_comparison_figure(cached_clouds):
 
         cols = [
             (
-                f"{row_title}\nBinário: {res_bin['n_components']} comp. ({res_bin['n_singletons']} isol.)",
+                f"{row_title} — Binário\n{res_bin['n_components']} comp. ({res_bin['n_singletons']} isol.)",
                 res_bin,
             ),
             (
@@ -510,73 +589,99 @@ def generate_dataset_comparison_figure(cached_clouds):
             ax = fig.add_subplot(3, 3, r_idx * 3 + c_idx + 1, projection="3d")
             _plot_3d_graph(
                 ax, pts_plot, res["edges"], res["labels"], title=title,
-                elev=elev, azim=azim, point_size=8.0, edge_alpha=0.22, edge_lw=0.38,
-                lim=lim,
+                elev=elev, azim=azim, point_size=2.0, edge_alpha=0.45, edge_lw=0.44,
+                lim=lim, title_fontsize=7.6,
             )
 
-    plt.subplots_adjust(wspace=0.01, hspace=0.12)
+    plt.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.93, wspace=-0.12, hspace=0.16)
     out = os.path.join(IMAGES_DIR, "figura6_comparacao_datasets_reais.png")
-    fig.savefig(out, dpi=300, bbox_inches="tight", facecolor="white")
+    fig.savefig(out, dpi=400, bbox_inches="tight", pad_inches=0.04, facecolor="white")
     plt.close(fig)
     print(f"[Figura] Salva {out}")
 
 
 def generate_normal_noise_figure(noise_results):
+    """
+    Compara múltiplas configurações da penalidade binária (tau e gamma) com a
+    penalidade quadrática sob ruído gaussiano nas normais do cubo.
+    """
     os.makedirs(IMAGES_DIR, exist_ok=True)
     sigmas = sorted(noise_results.keys())
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.1), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.5, 3.25), dpi=350)
 
-    # Painel (a): Componentes conexas vs sigma
-    ax1.plot(
-        sigmas, [noise_results[s]["binary"]["n_components"] for s in sigmas],
-        "o--", color="#1f2937", lw=2.0, ms=5, label=r"Binário ($\tau=0.85,\ \gamma=10$)"
-    )
-    ax1.plot(
-        sigmas, [noise_results[s]["quadratic"][0.5]["n_components"] for s in sigmas],
-        "s-", color="#2563eb", lw=1.7, ms=4.5, label=r"Quadrático ($\lambda=0.5$)"
-    )
-    ax1.plot(
-        sigmas, [noise_results[s]["quadratic"][20.0]["n_components"] for s in sigmas],
-        "^-", color="#ea580c", lw=1.9, ms=5, label=r"Quadrático ($\lambda=20.0$)"
-    )
-    ax1.plot(
-        sigmas, [noise_results[s]["quadratic"][36.0]["n_components"] for s in sigmas],
-        "d-", color="#dc2626", lw=1.7, ms=4.5, label=r"Quadrático ($\lambda=36.0$)"
-    )
-    ax1.axhline(6, color="#16a34a", ls=":", lw=1.2, label="Ideal (6 faces)")
-    ax1.set_xlabel(r"Desvio padrão do ruído nas normais ($\sigma_n$)", fontsize=8.5)
-    ax1.set_ylabel("Componentes conexas", fontsize=8.5)
-    ax1.set_title("(a) Fragmentação sob ruído nas normais", fontsize=9, fontweight="bold")
+    series = [
+        (
+            [noise_results[s]["binary_variants"]["b_t095_g10"]["n_components"] for s in sigmas],
+            [noise_results[s]["binary_variants"]["b_t095_g10"]["n_singletons"] for s in sigmas],
+            "v--", "#6b7280", 1.5, 4.2, r"Bin. ($\tau=0.95,\ \gamma=10$)",
+        ),
+        (
+            [noise_results[s]["binary_variants"]["b_t085_g10"]["n_components"] for s in sigmas],
+            [noise_results[s]["binary_variants"]["b_t085_g10"]["n_singletons"] for s in sigmas],
+            "o--", "#111827", 1.9, 4.6, r"Bin. ($\tau=0.85,\ \gamma\in\{5,10,20\}$)",
+        ),
+        (
+            [noise_results[s]["binary_variants"]["b_t070_g10"]["n_components"] for s in sigmas],
+            [noise_results[s]["binary_variants"]["b_t070_g10"]["n_singletons"] for s in sigmas],
+            "x:", "#4b5563", 1.5, 4.6, r"Bin. ($\tau=0.70,\ \gamma=10$; vazam.)",
+        ),
+        (
+            [noise_results[s]["binary_variants"]["b_t085_g2"]["n_components"] for s in sigmas],
+            [noise_results[s]["binary_variants"]["b_t085_g2"]["n_singletons"] for s in sigmas],
+            "+:", "#9ca3af", 1.4, 5.0, r"Bin. ($\tau=0.85,\ \gamma=2$; vazam.)",
+        ),
+        (
+            [noise_results[s]["quadratic"][10.0]["n_components"] for s in sigmas],
+            [noise_results[s]["quadratic"][10.0]["n_singletons"] for s in sigmas],
+            "s-", "#9333ea", 1.6, 4.2, r"Quad. ($\lambda=10.0$)",
+        ),
+        (
+            [noise_results[s]["quadratic"][20.0]["n_components"] for s in sigmas],
+            [noise_results[s]["quadratic"][20.0]["n_singletons"] for s in sigmas],
+            "^-", "#ea580c", 1.9, 4.8, r"Quad. ($\lambda=20.0$)",
+        ),
+        (
+            [noise_results[s]["quadratic"][36.0]["n_components"] for s in sigmas],
+            [noise_results[s]["quadratic"][36.0]["n_singletons"] for s in sigmas],
+            "d-", "#dc2626", 1.6, 4.2, r"Quad. ($\lambda=36.0$)",
+        ),
+    ]
+
+    for comp_vals, sing_vals, fmt, color, lw, ms, label in series:
+        ax1.plot(sigmas, comp_vals, fmt, color=color, lw=lw, ms=ms, label=label)
+        ax2.plot(sigmas, sing_vals, fmt, color=color, lw=lw, ms=ms, label=label)
+
+    ax1.axhline(6, color="#16a34a", ls="-.", lw=1.0, label="Ideal (6 faces)")
+    ax1.set_yscale("symlog", linthresh=10)
+    ax2.set_yscale("symlog", linthresh=10)
+    ax1.set_ylim(-0.2, 360)
+    ax2.set_ylim(-0.2, 290)
+
+    ax1.set_yticks([0, 2, 6, 10, 25, 75, 300])
+    ax1.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    ax2.set_yticks([0, 2, 5, 10, 25, 62, 237])
+    ax2.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+
+    ax1.set_xlabel(r"Desvio padrão do ruído nas normais ($\sigma_n$)", fontsize=8.3)
+    ax1.set_ylabel("Componentes conexas (symlog)", fontsize=8.1)
+    ax1.set_title("(a) Fragmentação: variações binárias vs. quadrática", fontsize=8.6, fontweight="bold")
     ax1.grid(True, alpha=0.3, lw=0.6)
-    ax1.legend(fontsize=7.0, loc="upper left", frameon=True)
 
-    # Painel (b): Pontos isolados (singletons) vs sigma
-    ax2.plot(
-        sigmas, [noise_results[s]["binary"]["n_singletons"] for s in sigmas],
-        "o--", color="#1f2937", lw=2.0, ms=5, label="Binário"
-    )
-    ax2.plot(
-        sigmas, [noise_results[s]["quadratic"][0.5]["n_singletons"] for s in sigmas],
-        "s-", color="#2563eb", lw=1.7, ms=4.5, label=r"Quadrático ($\lambda=0.5$)"
-    )
-    ax2.plot(
-        sigmas, [noise_results[s]["quadratic"][20.0]["n_singletons"] for s in sigmas],
-        "^-", color="#ea580c", lw=1.9, ms=5, label=r"Quadrático ($\lambda=20.0$)"
-    )
-    ax2.plot(
-        sigmas, [noise_results[s]["quadratic"][36.0]["n_singletons"] for s in sigmas],
-        "d-", color="#dc2626", lw=1.7, ms=4.5, label=r"Quadrático ($\lambda=36.0$)"
-    )
-    ax2.set_xlabel(r"Desvio padrão do ruído nas normais ($\sigma_n$)", fontsize=8.5)
-    ax2.set_ylabel("Pontos isolados (singletons)", fontsize=8.5)
-    ax2.set_title("(b) Explosão de pontos isolados sob ruído", fontsize=9, fontweight="bold")
+    ax2.set_xlabel(r"Desvio padrão do ruído nas normais ($\sigma_n$)", fontsize=8.3)
+    ax2.set_ylabel("Pontos isolados (symlog)", fontsize=8.1)
+    ax2.set_title("(b) Explosão de pontos isolados sob ruído", fontsize=8.6, fontweight="bold")
     ax2.grid(True, alpha=0.3, lw=0.6)
-    ax2.legend(fontsize=7.0, loc="upper left", frameon=True)
 
-    plt.tight_layout()
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(
+        handles, labels, loc="upper center", ncol=4, fontsize=6.5,
+        frameon=True, framealpha=0.95, bbox_to_anchor=(0.5, 1.01),
+    )
+
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.87])
     out = os.path.join(IMAGES_DIR, "figura7_ruido_normais.png")
-    fig.savefig(out, dpi=300, bbox_inches="tight", facecolor="white")
+    fig.savefig(out, dpi=350, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"[Figura] Salva {out}")
 
@@ -598,11 +703,12 @@ def main():
     args = parser.parse_args()
 
     prepared = prepare_benchmark_datasets(n_points=1000, force=args.forceDatasets)
-    synth_res, synth_clouds = run_synthetic_benchmark()
+    _synth_res, synth_clouds = run_synthetic_benchmark()
     noise_res = run_normal_noise_benchmark()
-    ds_res, ds_clouds = run_dataset_benchmark(prepared)
+    _ds_res, ds_clouds = run_dataset_benchmark(prepared)
 
     if not args.skipFigures:
+        generate_teaser_chicken_figure(synth_clouds)
         generate_penalty_curve_figure()
         generate_synthetic_comparison_figure(synth_clouds)
         generate_dataset_comparison_figure(ds_clouds)

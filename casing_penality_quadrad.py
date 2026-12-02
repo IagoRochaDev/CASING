@@ -231,7 +231,7 @@ def main():
         "--noise",
         type=float,
         default=0.0,
-        help="Desvio padrão do ruído gaussiano a injetar (padrão: 0.0)",
+        help="Desvio padrão do ruído gaussiano a injetar nas coordenadas e nas normais dos pontos (padrão: 0.0)",
     )
     parser.add_argument(
         "--epsilon",
@@ -268,6 +268,8 @@ def main():
         parser.error("--pointsPerFace deve ser maior ou igual a 1.")
     if args.numPoints is not None and args.numPoints < 1:
         parser.error("--numPoints deve ser maior ou igual a 1.")
+    if args.noise < 0.0:
+        parser.error("--noise deve ser maior ou igual a 0.0.")
     if args.lambda_val < 0.0:
         parser.error("--lambda deve ser maior ou igual a 0.0.")
 
@@ -279,8 +281,10 @@ def main():
         if args.noise > 0.0:
             if not pcd.has_normals():
                 pcd = prepare_casing_normals(pcd, k_neighbors=15)
+            # Ruído gaussiano nas coordenadas e nas normais dos pontos
+            points = points + np.random.normal(0.0, args.noise, size=points.shape)
+            pcd.points = o3d.utility.Vector3dVector(points)
             pcd = add_gaussian_noise(pcd, std_dev=args.noise)
-            points = np.asarray(pcd.points)
             normals = np.asarray(pcd.normals)
     else:
         points, normals, pcd = generateShapePointCloud(
@@ -289,6 +293,10 @@ def main():
             num_points=args.numPoints,
             noise_std=args.noise,
         )
+        if args.noise > 0.0:
+            # Aplica o mesmo desvio padrão de ruído gaussiano também sobre as normais
+            pcd = add_gaussian_noise(pcd, std_dev=args.noise)
+            normals = np.asarray(pcd.normals)
 
     processPointCloud(
         points,
