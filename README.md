@@ -276,6 +276,16 @@ Os arquivos abaixo documentam e reproduzem cada investigação sem interferir no
 
 ---
 
+## 9. Declaração ética de uso de Inteligência Artificial
+
+Em conformidade com boas práticas de integridade científica e transparência acadêmica, declara-se que ferramentas de Inteligência Artificial generativa foram utilizadas de forma auxiliar e supervisionada ao longo do desenvolvimento deste projeto:
+
+- **Escopo de apoio:** auxílio na estruturação e refatoração modular do código Python, apoio à depuração, elaboração de scripts de automação experimental, revisão textual e formatação da documentação (README e manuscrito LaTeX).
+- **Supervisão e validação humana:** todo código, texto e sugestão produzidos com apoio de IA foram criticamente revisados, adaptados, testados e validados pelos autores.
+- **Integridade e reprodutibilidade dos dados:** nenhum dado, métrica, tabela ou figura (com exceção da figura: [`artigo_overleaf/images/figura1_sing_casing.jpeg`](artigo_overleaf/images/figura1_sing_casing.jpeg)) foi fabricado por IA. Todos os resultados reportados no repositório e no artigo são provenientes da execução efetiva e reproduzível dos scripts disponibilizados neste projeto (com controle determinístico de semente).
+ 
+---
+
 ## 10. Referências
 
 - Marin, Diana; et al. **SING: Stability-Incorporated Neighborhood Graph**. *SIGGRAPH Asia 2024*.
